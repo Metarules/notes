@@ -197,7 +197,8 @@ function loadOneStats(key, r, cached, seq) {
 // покупка в прошлом не давала «↑ 200%». Текущий, ещё не закончившийся промежуток сравниваем с теми же днями прошлых
 // (20–28 нояб. — со средним по 20–28 окт., сент., авг.): иначе неполный период всегда выглядел бы экономнее полного.
 // Промежутки, начавшиеся раньше первой операции в таблице, в среднее не берём — неполные данные его занизили бы.
-// Показываем любое отклонение (ровно 0% — нет). Сравнение включается в «Настройках», по умолчанию выключено (и не запрашивается).
+// Показываем любое отклонение: меньше 1% — с десятыми («↑ 0,3%»), совпало до десятых — серое «0%».
+// Сравнение включается в «Настройках», по умолчанию выключено (и не запрашивается).
 var CMP_PERIODS = 3;
 function cmpOn() { return store("cmp") === "on"; }
 function compareRanges(kind, r) {
@@ -240,10 +241,11 @@ function compareAvg() {
 // «↑ 18%» / «↓ 7%» к среднему, рядом с подписью «Траты» / «Доходы»: рост трат — красный, рост доходов — зелёный
 function deltaHtml(cur, avg, goodUp) {
   if (!(avg > 0)) return "";
-  var d = Math.round((cur - avg) / avg * 100);
-  if (d === 0) return "";
+  var d = (cur - avg) / avg * 100, a = Math.abs(d);
+  var shown = a > 999 ? "&gt;999" : a >= 0.95 ? String(Math.round(a)) : esc(fmtNum(Math.round(a * 10) / 10)); // 0,3 — по-местному
+  if (shown === "0") return ' <span class="dpct">0%</span>'; // совпало — без стрелки и без цвета
   var up = d > 0;
-  return ' <span class="dpct ' + (up === goodUp ? "good" : "bad") + '">' + (up ? "↑" : "↓") + "\u2009" + (Math.abs(d) > 999 ? "&gt;999" : Math.abs(d)) + "%</span>";
+  return ' <span class="dpct ' + (up === goodUp ? "good" : "bad") + '">' + (up ? "↑" : "↓") + "\u2009" + shown + "%</span>";
 }
 // переключатель в «Настройках»; статистика пересчитается, когда на неё вернутся (showTab → loadStats)
 function applyCmp() { el("cmpSwitch").setAttribute("aria-checked", cmpOn() ? "true" : "false"); }

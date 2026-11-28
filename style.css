@@ -228,7 +228,7 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .catrow.tap { cursor:pointer; -webkit-tap-highlight-color:transparent; border-radius:8px; }
 .catrow.tap:active { background:var(--accent-soft); }
 /* отклонение от среднего — в строке подписи «Траты» / «Доходы»: рост трат — красный, рост доходов — зелёный */
-.dpct { font-size:12px; font-weight:600; white-space:nowrap; margin-left:4px; }
+.dpct { font-size:12px; font-weight:600; white-space:nowrap; margin-left:4px; color:var(--muted); }
 .dpct.bad { color:var(--danger); }
 .dpct.good { color:var(--ok); }
 /* операции категории: шапка с названием, промежутком и суммой */
