@@ -37,8 +37,9 @@ var I18N = {
     es: { one: "{n} movimiento pendiente de envío", other: "{n} movimientos pendientes de envío" } },
 
   "settings.title": { ru: "Настройки", en: "Settings", de: "Einstellungen", sr: "Podešavanja", es: "Ajustes" },
+  "hist.restored": { ru: "Возвращено", en: "Restored", de: "Wiederhergestellt", sr: "Vraćeno", es: "Restaurado" },
+  "undo": { ru: "Отменить", en: "Undo", de: "Rückgängig", sr: "Poništi", es: "Deshacer" },
   "edit.title": { ru: "Изменение", en: "Edit", de: "Bearbeiten", sr: "Izmena", es: "Editar" },
-  "edit.deleteAgain": { ru: "Нажмите «Удалить» ещё раз", en: "Tap “Delete” again", de: "Noch einmal auf „Löschen“ tippen", sr: "Dodirnite „Obriši“ ponovo", es: "Toca «Eliminar» otra vez" },
   "edit.whenAria": { ru: "Дата и время операции", en: "Transaction date and time", de: "Datum und Uhrzeit der Buchung", sr: "Datum i vreme transakcije", es: "Fecha y hora del movimiento" },
 
   "form.signAria": { ru: "Сменить знак", en: "Change sign", de: "Vorzeichen ändern", sr: "Promeni znak", es: "Cambiar signo" },

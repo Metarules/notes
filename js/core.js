@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 104;
+var PAGE_VERSION = 105;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "",
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -96,9 +96,17 @@ function catFace(kind, size) {
 // сколько держится уведомление: обычное, «Сохранено», подсказка или предупреждение, ошибка
 var TOAST_MS = 2500, TOAST_SHORT_MS = 2000, TOAST_LONG_MS = 4000, TOAST_ERROR_MS = 5000;
 // kind: true — ошибка (красное), "net" — нет связи (жёлтое, как значок «Нет связи»), иначе — обычное
-function toast(text, kind, ms) {
-  var t = el("toast"), cls = kind === true ? " err" : kind === "net" ? " net" : "";
+// action — кнопка в уведомлении: { label, fn } («Удалено · Отменить»); нажатие на неё уведомление не прячет до действия
+function toast(text, kind, ms, action) {
+  var t = el("toast"), cls = (kind === true ? " err" : kind === "net" ? " net" : "") + (action ? " act" : "");
   t.textContent = text;
+  if (action) {
+    var b = document.createElement("button");
+    b.className = "toast-act";
+    b.textContent = action.label;
+    b.addEventListener("click", function () { hideToast(); action.fn(); });
+    t.appendChild(b);
+  }
   t.className = "toast show" + cls;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(function () { t.className = "toast" + cls; }, ms || (kind === true ? TOAST_ERROR_MS : TOAST_MS));
@@ -110,7 +118,8 @@ function hideToast() {
   clearTimeout(toast.timer);
   el("toast").classList.remove("show");
 }
-document.addEventListener("pointerdown", hideToast, true);
+// касание самого уведомления с кнопкой («Отменить») его не прячет — до кнопки должно дойти нажатие
+document.addEventListener("pointerdown", function (e) { if (!(e.target.closest && e.target.closest(".toast.act"))) hideToast(); }, true);
 document.addEventListener("keydown", hideToast, true);
 
 var saving = false;

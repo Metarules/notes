@@ -373,29 +373,15 @@ function undoEditLocally(old) {
   if (canRedrawHistory()) renderHistory(list); else state.recent = list;
 }
 
-// «Удалить» на экране «Изменение»: первое нажатие делает кнопку красной и подсказывает нажать ещё раз,
-// второе (пока кнопка красная) — удаляет так же, как свайп в истории. Ширина кнопки не меняется — форма не сдвигается.
-var DEL_ARM_MS = 4000;
+// «Удалить» на экране «Изменение»: удаляет с первого нажатия, как свайп в истории; вверху — «Удалено · Отменить»
+// (deleteOp в history.js): случайное нажатие исправляется одним касанием, без лишнего вопроса перед удалением.
 function deleteEdited() {
-  var e = state.editing, b = el("delBtn");
+  var e = state.editing;
   if (!e) return;
-  if (!b.classList.contains("armed")) {
-    b.classList.add("armed");
-    toast(t("edit.deleteAgain"), false, DEL_ARM_MS);
-    clearTimeout(deleteEdited.timer);
-    deleteEdited.timer = setTimeout(disarmDelete, DEL_ARM_MS);
-    return;
-  }
-  disarmDelete();
   if (navigator.onLine === false) { toast(t("form.noNetDelete"), "net", TOAST_LONG_MS); return; } // остаёмся на изменении
   var op = e.op;
   cancelEdit(); // назад туда, откуда открыли (история или список категории), а там операция пропадёт, как при свайпе
-  deleteOp(op);
-}
-function disarmDelete() {
-  clearTimeout(deleteEdited.timer);
-  var b = el("delBtn");
-  if (b) b.classList.remove("armed");
+  deleteOp(op, true);
 }
 
 function cancelEdit() {

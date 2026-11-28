@@ -82,7 +82,6 @@ function renderOpUi() {
   el("amountField").classList.toggle("has-src", !!m);
   el("skipBtn").classList.toggle("hidden", !state.opMode || !!state.editing);
   el("delBtn").classList.toggle("hidden", !state.editing); // «Удалить» — только на экране «Изменение» (form.js)
-  if (!state.editing) disarmDelete();
   var n = opQueue().length, badge = el("opBadge"), cnt = el("opCount"), was = Number(cnt.textContent) || 0;
   cnt.textContent = n ? String(n) : "";
   if (n && n < was) { // перезапуск анимации: снять класс, дать браузеру перерисовать, поставить снова

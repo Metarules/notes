@@ -170,8 +170,9 @@ function checkMore() {
 el("scroller").addEventListener("scroll", checkMore, { passive: true }); // прокручивается область, не страница
 window.addEventListener("online", function () { setTimeout(checkMore, HIST_ONLINE_DELAY_MS); });
 function canRedrawHistory() { return !state.editing && !swipe.openRow && !swipe.row; }
-// onFail — удаление не прошло (операция вернулась в историю): список категории возвращает её к себе
-function deleteRow(i, onFail) {
+// onFail — удаление не прошло (операция вернулась в историю): список категории возвращает её к себе;
+// onOk — сервер удалил; quiet — не показывать «Удалено» по ответу (уже показано «Удалено · Отменить»)
+function deleteRow(i, onFail, onOk, quiet) {
   var r = state.recent[i];
   if (!r) return;
   if (navigator.onLine === false) { closeOpenRow(); toast(t("form.noNetDelete"), "net", TOAST_LONG_MS); return; }
@@ -194,7 +195,8 @@ function deleteRow(i, onFail) {
   }
   call("apiDeleteTransaction", [r.row, { date: r.date, amount: r.amount, currencyId: r.currencyId, categoryId: r.categoryId, id: r.id || "" }], function (res, full) {
     pendingDeletes--;
-    toast(t("hist.deleted", { amount: fmtNum(r.amount) + " " + r.currencyId }));
+    if (!quiet) toast(t("hist.deleted", { amount: fmtNum(r.amount) + " " + r.currencyId }));
+    if (onOk) onOk();
     allDone(full);
   }, function (msg, kind) {
     pendingDeletes--;
@@ -210,22 +212,47 @@ function deleteRow(i, onFail) {
 }
 // Удалить операцию, где бы она ни была показана: есть в загруженной истории — как свайпом там (deleteRow);
 // нет (список категории далёкого промежутка, catops.js) — тем же запросом напрямую. Из списка категории убираем сразу.
-function deleteOp(r) {
+// undo — сразу «Удалено · Отменить» (кнопка «Удалить» на экране изменения; свайп — без отмены: там и так два шага).
+var UNDO_MS = 5000;
+function deleteOp(r, undo) {
   if (navigator.onLine === false) { closeOpenRow(); toast(t("form.noNetDelete"), "net", TOAST_LONG_MS); return; }
+  // del — что с удалением на сервере: "wait" (ждём ответ), "ok", "fail" (операция вернулась), "unknown" (не дождались);
+  // wantBack — нажали «Отменить», пока сервер не ответил: вернём, когда он подтвердит удаление
+  var d = { st: "wait", wantBack: false };
+  function ok() { d.st = "ok"; if (d.wantBack) restoreDeleted(r); }
+  function fail(kind) { d.st = kind === "timeout" ? "unknown" : "fail"; }
+  if (undo) toast(t("hist.deleted", { amount: fmtNum(r.amount) + " " + r.currencyId }), false, UNDO_MS, { label: t("undo"), fn: function () {
+    toast(t("hist.restored"), false, TOAST_SHORT_MS);
+    if (d.st === "ok") restoreDeleted(r);
+    else if (d.st === "wait") d.wantBack = true;
+    // "fail" — операция и так на месте; "unknown" — неизвестно, удалилась ли: не возвращаем, чтобы не задвоить
+  } });
   catDrop(r);
   var i = -1;
   state.recent.forEach(function (x, k) { if (i < 0 && sameOp(r, x)) i = k; });
-  if (i > -1) { deleteRow(i, function () { catRestore(r); }); return; }
+  if (i > -1) { deleteRow(i, function () { fail(); catRestore(r); }, ok, undo); return; }
   swipe.openRow = null;
   swipe.row = null;
   call("apiDeleteTransaction", [r.row, { date: r.date, amount: r.amount, currencyId: r.currencyId, categoryId: r.categoryId, id: r.id || "" }], function () {
-    toast(t("hist.deleted", { amount: fmtNum(r.amount) + " " + r.currencyId }));
+    if (!undo) toast(t("hist.deleted", { amount: fmtNum(r.amount) + " " + r.currencyId }));
+    ok();
   }, function (msg, kind) {
+    fail(kind);
     if (kind === "network") toast(t("form.noNetDelete"), "net", TOAST_LONG_MS);
     else if (kind === "timeout") toast(t("hist.deleteUnknown"), false, TOAST_LONG_MS);
     else toast(msg, true);
     if (kind !== "timeout") catRestore(r); // не дождались ответа — могла и удалиться: не возвращаем
   });
+}
+// «Отменить» после удаления: та же операция записывается заново — с той же датой и временем, суммой, валютой,
+// категорией и магазином, обычным путём новой операции (очередь отправки на телефоне, см. queue.js)
+function restoreDeleted(r) {
+  var at = new Date(r.dayKey + "T" + (r.time || "12:00")); // местное время операции (без времени — полдень: дата не съедет)
+  var form = { amount: Number(r.amount), currencyId: r.currencyId, categoryId: r.categoryId, merchant: r.merchant || "",
+    id: newId(), at: isFinite(at) ? at.toISOString() : new Date().toISOString() };
+  enqueue(form, navigator.onLine === false);
+  catRestore(Object.assign({}, r, { id: form.id })); // в списке категории — сразу на прежнее место
+  flushOutbox(true);
 }
 
 // ---------- история ----------

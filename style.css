@@ -156,9 +156,8 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 /* «Пропустить» / «Удалить» — такой же ширины, как «Сохранить»: кнопки делят строку поровну */
 .save-row .btn { flex:1 1 0; min-width:0; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:8px; padding-right:8px; }
 .btn.skip-btn { width:auto; background:transparent; color:var(--accent); box-shadow:inset 0 0 0 1px var(--line); }
-/* «Удалить» при изменении: красная рамкой; после первого нажатия — залитая (нажать ещё раз — удалить) */
+/* «Удалить» при изменении: красный текст в рамке */
 .btn.del-btn { width:auto; background:transparent; color:var(--danger); box-shadow:inset 0 0 0 1px var(--line); }
-.btn.del-btn.armed { background:var(--danger); color:#fff; box-shadow:none; }
 .link { display:block; width:100%; margin-top:6px; padding:8px; border:0; background:transparent; color:var(--muted); font-size:14px; }
 /* вместо style="…" в разметке (их запрещает защита страницы): кнопка-ссылка по ширине текста, текст по центру */
 .link.auto { width:auto; }
@@ -272,6 +271,9 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
   background:var(--toast); color:var(--toast-text); font-size:14px; box-shadow:0 4px 16px rgba(0,0,0,.2); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:20; }
 .toast.show { opacity:1; transform:translateY(0); }
 .toast.err { background:var(--danger); color:#fff; }
+/* уведомление с кнопкой («Удалено · Отменить»): его можно нажать */
+.toast.act.show { pointer-events:auto; display:flex; align-items:center; gap:12px; }
+.toast-act { border:0; background:transparent; padding:6px 2px; margin:-6px -4px -6px 0; color:var(--accent); font:inherit; font-weight:600; white-space:nowrap; }
 /* всё про отсутствие связи — жёлтым, как значок «Нет связи»: один цвет — один смысл */
 .toast.net { background:var(--warn-bg); color:var(--warn); }
 .net-text { color:var(--warn) !important; }
