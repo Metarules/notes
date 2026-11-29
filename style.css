@@ -66,7 +66,7 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .navrow button::after { content:""; position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%); }
 .navrow .hz { top:50%; bottom:auto; height:44px; transform:translateY(-50%); z-index:1; }
 .nav-right { display:flex; align-items:center; gap:2px; }
-/* очередь операций от шортката: синий значок-стопка с числом; во время разбора — «вдавленный», как нажатая клавиша (нажать ещё раз — отжать и выйти) */
+/* очередь операций от шортката: синий значок-облачко сообщения с числом; во время разбора — «вдавленный», как нажатая клавиша (нажать ещё раз — отжать и выйти) */
 .op-badge { flex:0 0 auto; display:flex; align-items:center; gap:4px; height:30px; padding:0 9px; margin-right:6px; border:0; border-radius:15px; background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); font-size:14px; font-weight:600; position:relative; }
 .op-badge svg { width:18px; height:18px; }
 /* число уменьшилось (операция сохранена или пропущена): цифра въезжает снизу, значок слегка подпрыгивает */
