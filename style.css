@@ -155,6 +155,7 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .save-row .btn { margin-top:0; }
 /* «Пропустить» / «Удалить» — такой же ширины, как «Сохранить»: кнопки делят строку поровну */
 .save-row .btn { flex:1 1 0; min-width:0; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:8px; padding-right:8px; }
+.btn.skip-btn.drop { color:var(--danger); }
 .btn.skip-btn { width:auto; background:transparent; color:var(--accent); box-shadow:inset 0 0 0 1px var(--line); }
 /* «Удалить» при изменении: красный текст в рамке */
 .btn.del-btn { width:auto; background:transparent; color:var(--danger); box-shadow:inset 0 0 0 1px var(--line); }

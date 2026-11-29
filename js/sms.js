@@ -14,8 +14,19 @@ function opQueue(list) {
     try { var l = JSON.parse(store("opQueue") || "[]"); return Array.isArray(l) ? l.filter(function (s) { return typeof s === "string" && s; }) : []; }
     catch (e) { return []; }
   }
-  store("opQueue", list.length ? JSON.stringify(list.slice(0, OP_QUEUE_MAX)) : null);
+  list = list.slice(0, OP_QUEUE_MAX);
+  store("opQueue", list.length ? JSON.stringify(list) : null);
+  opLater(opLater().filter(function (s) { return list.indexOf(s) > -1; })); // разобранные — уже не отложенные
 }
+// Отложенные «Позже» операции (тексты сообщений): ушли в конец очереди и, вернувшись, предлагают «Не вносить».
+// Только на время разбора: вышли из очереди (или открыли страницу заново) — у каждой снова сначала «Позже».
+// Порядок очереди при этом остаётся: отложенные так и стоят в конце.
+var opLaterNow = [];
+function opLater(list) {
+  if (list === undefined) return opLaterNow.slice();
+  opLaterNow = list.slice();
+}
+function isLater(s) { return !!s && opLater().indexOf(s) > -1; }
 // одинаковый текст дважды не добавляем: у банка в каждом сообщении свой остаток, так что это повтор того же сообщения
 function addOps(texts) {
   var q = opQueue();
@@ -51,6 +62,7 @@ function startOps() {
 }
 function stopOps() {
   state.opMode = false;
+  opLater([]); // следующий разбор — снова сначала «Позже»
   state.opText = "";
   resetForm();
 }
@@ -66,21 +78,56 @@ function nextOp() {
   renderOpUi();
   if (state.opText) applyPrefill();
 }
+// «Позже» — как «Skip» в приложениях разбора операций: сообщение уходит в конец очереди и вернётся, когда остальные
+// разобраны (число на значке не меняется). Вернувшееся отложенное на той же кнопке предлагает «Не вносить»:
+// на него уже было время, пора решить — внести или выбросить (дубль, пополнение, уже внесено вручную).
 function skipOp() {
   if (state.editing || !state.opMode) return;
+  var q = opQueue(), cur = q[0];
+  if (!cur) return;
+  if (isLater(cur)) { dropOp(cur); return; }
+  q.push(q.shift());
+  opQueue(q);
+  opLater(opLater().concat([cur]));
+  showOp(q[0]);
+  toast(t("op.postponed"), false, TOAST_SHORT_MS);
+}
+// «Не вносить» — сообщение выбрасывается из очереди; 5 секунд его можно вернуть («Отменить»)
+function dropOp(cur) {
+  var name = state.prefill && state.prefill.merchant || "";
   resetForm();
   clearUrl();
   nextOp();
-  toast(t("op.skipped"), false, TOAST_SHORT_MS);
+  toast(name ? t("op.dropped", { name: name }) : t("op.droppedNone"), false, UNDO_MS, { label: t("undo"), fn: function () {
+    if (state.editing) return;
+    var q = opQueue();
+    if (q.indexOf(cur) < 0) q.unshift(cur); else { q.splice(q.indexOf(cur), 1); q.unshift(cur); }
+    opQueue(q);
+    opLater(opLater().concat([cur]));
+    state.opMode = true;
+    showOp(cur);
+  } });
+}
+// показать в форме операцию из очереди (то, что успели выбрать для прежней, сбрасывается)
+function showOp(text) {
+  resetForm();
+  clearUrl();
+  state.opText = text || "";
+  state.opFailShown = false;
+  renderOpUi();
+  if (state.opText) applyPrefill();
 }
 // Что видно об очереди и об источнике операции — без отдельной строки над формой, чтобы форма не сдвигалась:
-// магазин — мелко под суммой; во время разбора — «Пропустить» рядом с «Сохранить»; сколько осталось — число на значке
+// магазин — мелко под суммой; во время разбора — «Позже» (у отложенной — «Не вносить») рядом с «Сохранить»; сколько осталось — число на значке
 // (уменьшилось — цифра въезжает снизу, значок слегка подпрыгивает: видно, что шаг сделан).
 function renderOpUi() {
   var m = !state.editing && state.prefill && state.prefill.merchant || "";
   el("opSource").textContent = m;
   el("amountField").classList.toggle("has-src", !!m);
-  el("skipBtn").classList.toggle("hidden", !state.opMode || !!state.editing);
+  var skip = el("skipBtn"), drop = state.opMode && isLater(state.opText);
+  skip.classList.toggle("hidden", !state.opMode || !!state.editing);
+  skip.classList.toggle("drop", drop); // «Не вносить» — красным, как «Удалить»
+  el("skipLbl").textContent = t(drop ? "op.drop" : "op.later");
   el("delBtn").classList.toggle("hidden", !state.editing); // «Удалить» — только на экране «Изменение» (form.js)
   var n = opQueue().length, badge = el("opBadge"), cnt = el("opCount"), was = Number(cnt.textContent) || 0;
   cnt.textContent = n ? String(n) : "";
