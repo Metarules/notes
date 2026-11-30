@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 110;
+var PAGE_VERSION = 111;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "",
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -127,8 +127,18 @@ function setSaving(on) {
   var b = el("saveBtn");
   saving = !!on;
   b.classList.toggle("saving", saving);
-  b.innerHTML = on ? '<span class="mini-spinner"></span>' : esc(t("save")) + HZ;
+  b.classList.toggle("done", !on && !!savedFlash.timer);
+  b.innerHTML = on ? '<span class="mini-spinner"></span>' : savedFlash.timer ? "✓\u2009" + esc(t("form.done")) + HZ : esc(t("save")) + HZ;
   updateSaveBtn();
+}
+// Новая операция сохранена — вместо уведомления вверху (оно закрывало поле суммы) сама кнопка на мгновение
+// становится зелёной «✓ Сохранено» и возвращается к «Сохранить». Без связи — по-прежнему жёлтое уведомление.
+var SAVED_FLASH_MS = 1200;
+// off — погасить (сохранили без связи сразу после предыдущего сохранения)
+function savedFlash(off) {
+  clearTimeout(savedFlash.timer);
+  savedFlash.timer = off ? 0 : setTimeout(function () { savedFlash.timer = 0; setSaving(saving); }, SAVED_FLASH_MS);
+  setSaving(saving);
 }
 // «Сохранить» доступна, только когда есть сумма, выбрана категория и загружены справочники
 function amountValue() {

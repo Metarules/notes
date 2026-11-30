@@ -150,6 +150,8 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 /* пока сумма и категория не введены — кнопка серая и не нажимается; во время отправки — синяя с индикатором */
 .btn:disabled { background:var(--line); color:var(--muted); cursor:default; }
 .btn.saving:disabled { background:var(--accent); color:#fff; opacity:.8; }
+/* «✓ Сохранено» на кнопке сразу после сохранения (core.js, savedFlash) — зелёная, даже если форма уже пустая */
+.btn.done, .btn.done:disabled { background:#16a34a; color:#fff; } /* один насыщенный зелёный в обеих темах: на светлом --ok тёмной темы белый текст не читается */
 /* «Пропустить» слева от «Сохранить» — в той же строке, форма не сдвигается */
 .save-row { display:flex; gap:8px; margin-top:10px; }
 .save-row .btn { margin-top:0; }

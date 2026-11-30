@@ -49,6 +49,7 @@ var I18N = {
   "form.themeAria": { ru: "Тёмная тема", en: "Dark theme", de: "Dunkles Design", sr: "Tamna tema", es: "Tema oscuro" },
   "form.enterAmount": { ru: "Введите сумму", en: "Enter an amount", de: "Betrag eingeben", sr: "Unesite iznos", es: "Introduce un importe" },
   "form.pickCategory": { ru: "Выберите категорию", en: "Choose a category", de: "Kategorie wählen", sr: "Izaberite kategoriju", es: "Elige una categoría" },
+  "form.done": { ru: "Сохранено", en: "Saved", de: "Gespeichert", sr: "Sačuvano", es: "Guardado" },
   "form.saved": { ru: "Сохранено: {amount} · {cat}", en: "Saved: {amount} · {cat}", de: "Gespeichert: {amount} · {cat}", sr: "Sačuvano: {amount} · {cat}", es: "Guardado: {amount} · {cat}" },
   "form.savedOffline": { ru: "Нет связи — сохранено на телефоне, отправится позже", en: "No connection — saved on the phone, will be sent later", de: "Keine Verbindung — auf dem Telefon gespeichert, wird später gesendet", sr: "Nema veze — sačuvano na telefonu, biće poslato kasnije", es: "Sin conexión — guardado en el teléfono, se enviará más tarde" },
   "form.pasteNoAmount": { ru: "В тексте нет суммы с валютой — введите вручную", en: "No amount with a currency in the text — enter it manually", de: "Kein Betrag mit Währung im Text — bitte manuell eingeben", sr: "U tekstu nema iznosa sa valutom — unesite ručno", es: "No hay un importe con moneda en el texto — introdúcelo a mano" },

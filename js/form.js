@@ -244,7 +244,8 @@ function save() {
   resetForm();
   clearUrl();
   setSaving(false);
-  toast(offline ? t("form.savedOffline") : savedText(form), offline ? "net" : false, offline ? TOAST_LONG_MS : TOAST_SHORT_MS);
+  if (offline) { savedFlash(true); toast(t("form.savedOffline"), "net", TOAST_LONG_MS); } // без связи — жёлтое уведомление, кнопка обычная
+  else savedFlash(); // «✓ Сохранено» на самой кнопке (core.js)
   nextOp(); // операция разобрана — в форму сразу следующая из очереди, если есть
   flushOutbox(true); // пробуем сразу, даже если значок «Нет связи» ещё виден — связь могла вернуться
 }
