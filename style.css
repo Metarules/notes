@@ -66,6 +66,12 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .navrow button::after { content:""; position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%); }
 .navrow .hz { top:50%; bottom:auto; height:44px; transform:translateY(-50%); z-index:1; }
 .nav-right { display:flex; align-items:center; gap:2px; }
+/* «✓ −760 RSD» после сохранения (core.js, savedFlash): поверх строки, ничего не сдвигает и не ловит нажатия */
+.navrow { position:relative; }
+.saved-pill { position:absolute; top:50%; transform:translate(0,-50%); display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 10px; border-radius:999px; background:color-mix(in srgb, var(--ok) 14%, var(--bg)); color:var(--ok); font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none; z-index:2; }
+.saved-pill svg { width:14px; height:14px; flex:0 0 auto; }
+.hist-link { transition:opacity .15s; }
+.hist-link.away { opacity:0; }
 /* очередь операций от шортката: синий значок-стопка с числом; во время разбора — «вдавленный», как нажатая клавиша (нажать ещё раз — отжать и выйти) */
 .op-badge { flex:0 0 auto; display:flex; align-items:center; gap:4px; height:30px; padding:0 9px; margin-right:6px; border:0; border-radius:15px; background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); font-size:14px; font-weight:600; position:relative; }
 .op-badge svg { width:18px; height:18px; }
@@ -150,8 +156,6 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 /* пока сумма и категория не введены — кнопка серая и не нажимается; во время отправки — синяя с индикатором */
 .btn:disabled { background:var(--line); color:var(--muted); cursor:default; }
 .btn.saving:disabled { background:var(--accent); color:#fff; opacity:.8; }
-/* «✓ Сохранено» на кнопке сразу после сохранения (core.js, savedFlash) — зелёная, даже если форма уже пустая */
-.btn.done, .btn.done:disabled { background:#16a34a; color:#fff; } /* один насыщенный зелёный в обеих темах: на светлом --ok тёмной темы белый текст не читается */
 /* «Пропустить» слева от «Сохранить» — в той же строке, форма не сдвигается */
 .save-row { display:flex; gap:8px; margin-top:10px; }
 .save-row .btn { margin-top:0; }

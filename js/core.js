@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 111;
+var PAGE_VERSION = 112;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "",
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -127,18 +127,52 @@ function setSaving(on) {
   var b = el("saveBtn");
   saving = !!on;
   b.classList.toggle("saving", saving);
-  b.classList.toggle("done", !on && !!savedFlash.timer);
-  b.innerHTML = on ? '<span class="mini-spinner"></span>' : savedFlash.timer ? "✓\u2009" + esc(t("form.done")) + HZ : esc(t("save")) + HZ;
+  b.innerHTML = on ? '<span class="mini-spinner"></span>' : esc(t("save")) + HZ;
   updateSaveBtn();
 }
-// Новая операция сохранена — вместо уведомления вверху (оно закрывало поле суммы) сама кнопка на мгновение
-// становится зелёной «✓ Сохранено» и возвращается к «Сохранить». Без связи — по-прежнему жёлтое уведомление.
-var SAVED_FLASH_MS = 1200;
-// off — погасить (сохранили без связи сразу после предыдущего сохранения)
-function savedFlash(off) {
-  clearTimeout(savedFlash.timer);
-  savedFlash.timer = off ? 0 : setTimeout(function () { savedFlash.timer = 0; setSaving(saving); }, SAVED_FLASH_MS);
-  setSaving(saving);
+// Новая операция сохранена — рядом с «История ›» на мгновение выезжает «✓ −760 RSD» и «уходит» в историю.
+// Форма при этом не меняется: поле суммы свободно для следующей операции, категории и кнопки не закрыты.
+// Не помещается рядом (видны значки очереди и «Нет связи») — сначала без валюты, иначе на месте надписи «История».
+// Без связи — по-прежнему жёлтое уведомление (form.js). savedFlash(null) — убрать сразу.
+var SAVED_FLASH_MS = 1300;
+var TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function savedFlash(form) {
+  var f = savedFlash;
+  clearTimeout(f.timer);
+  if (f.pill) { f.pill.remove(); f.pill = null; }
+  var h = el("histLink"); h.classList.remove("away");
+  if (!form) return;
+  var nav = el("navRow"), right = nav.querySelector(".nav-right");
+  var pill = document.createElement("span");
+  pill.className = "saved-pill"; pill.setAttribute("role", "status"); pill.setAttribute("aria-label", t("form.done"));
+  var num = fmtNum(form.amount), cur = " " + form.currencyId;
+  pill.innerHTML = TICK_SVG + '<span class="sp-t"></span>';
+  var txt = pill.querySelector(".sp-t"); txt.textContent = num + cur;
+  nav.appendChild(pill);
+  var nr = nav.getBoundingClientRect(), hr = h.getBoundingClientRect(), rr = right.getBoundingClientRect();
+  var GAP = 8, left = hr.right - nr.left + 2, room = rr.left - hr.right - 2 - GAP;
+  if (pill.offsetWidth > room) { txt.textContent = num; }
+  var instead = pill.offsetWidth > room; // и без валюты не влезает — встаёт на место «История»
+  if (instead) { txt.textContent = num + cur; left = hr.left - nr.left; if (pill.offsetWidth > rr.left - hr.left - GAP) txt.textContent = num; }
+  pill.style.left = left + "px";
+  f.pill = pill;
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var E = "cubic-bezier(.2,.8,.2,1)";
+  function anim(node, frames, opts) { return node.animate && !calm ? node.animate(frames, opts) : null; }
+  if (instead) h.classList.add("away");
+  anim(pill, [{ transform: "translate(-24px,-50%) scale(.8)", opacity: 0 }, { transform: "translate(0,-50%)", opacity: 1 }], { duration: 260, easing: E });
+  var path = pill.querySelector("path");
+  if (path.getTotalLength && !calm) {
+    var L = path.getTotalLength();
+    anim(path, [{ strokeDasharray: L, strokeDashoffset: L }, { strokeDasharray: L, strokeDashoffset: 0 }], { duration: 320, delay: 150, easing: "cubic-bezier(.3,.7,.4,1)", fill: "backwards" });
+  }
+  if (!instead) anim(h, [{ transform: "none" }, { transform: "scale(1.08)" }, { transform: "none" }], { duration: 300, delay: 120 });
+  f.timer = setTimeout(function () {
+    var a = anim(pill, [{ transform: "translate(0,-50%)", opacity: 1 }, { transform: "translate(-30px,-50%) scale(.8)", opacity: 0 }], { duration: 240, easing: "ease-in", fill: "forwards" });
+    function end() { if (f.pill === pill) { pill.remove(); f.pill = null; h.classList.remove("away"); } }
+    if (a) a.onfinish = end; else end();
+    if (instead) h.classList.remove("away");
+  }, SAVED_FLASH_MS);
 }
 // «Сохранить» доступна, только когда есть сумма, выбрана категория и загружены справочники
 function amountValue() {
