@@ -66,7 +66,7 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .navrow button::after { content:""; position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%); }
 .navrow .hz { top:50%; bottom:auto; height:44px; transform:translateY(-50%); z-index:1; }
 .nav-right { display:flex; align-items:center; gap:2px; }
-/* «✓ −760 RSD» после сохранения (core.js, savedFlash): поверх строки, ничего не сдвигает и не ловит нажатия */
+/* «✓ Сохранено» после сохранения (core.js, savedFlash): поверх строки, ничего не сдвигает и не ловит нажатия */
 .navrow { position:relative; }
 .saved-pill { position:absolute; top:50%; transform:translate(0,-50%); display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 10px; border-radius:999px; background:color-mix(in srgb, var(--ok) 14%, var(--bg)); color:var(--ok); font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none; z-index:2; }
 .saved-pill svg { width:14px; height:14px; flex:0 0 auto; }

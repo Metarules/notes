@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 112;
+var PAGE_VERSION = 113;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "",
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -130,30 +130,27 @@ function setSaving(on) {
   b.innerHTML = on ? '<span class="mini-spinner"></span>' : esc(t("save")) + HZ;
   updateSaveBtn();
 }
-// Новая операция сохранена — рядом с «История ›» на мгновение выезжает «✓ −760 RSD» и «уходит» в историю.
+// Новая операция сохранена — рядом с «История ›» на мгновение выезжает «✓ Сохранено» и «уходит» в историю.
 // Форма при этом не меняется: поле суммы свободно для следующей операции, категории и кнопки не закрыты.
-// Не помещается рядом (видны значки очереди и «Нет связи») — сначала без валюты, иначе на месте надписи «История».
-// Без связи — по-прежнему жёлтое уведомление (form.js). savedFlash(null) — убрать сразу.
+// Не помещается рядом (видны значки очереди и «Нет связи») — встаёт на место надписи «История».
+// Без связи — по-прежнему жёлтое уведомление (form.js). savedFlash(false) — убрать сразу.
 var SAVED_FLASH_MS = 1300;
 var TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function savedFlash(form) {
+function savedFlash(on) {
   var f = savedFlash;
   clearTimeout(f.timer);
   if (f.pill) { f.pill.remove(); f.pill = null; }
   var h = el("histLink"); h.classList.remove("away");
-  if (!form) return;
+  if (!on) return;
   var nav = el("navRow"), right = nav.querySelector(".nav-right");
   var pill = document.createElement("span");
-  pill.className = "saved-pill"; pill.setAttribute("role", "status"); pill.setAttribute("aria-label", t("form.done"));
-  var num = fmtNum(form.amount), cur = " " + form.currencyId;
-  pill.innerHTML = TICK_SVG + '<span class="sp-t"></span>';
-  var txt = pill.querySelector(".sp-t"); txt.textContent = num + cur;
+  pill.className = "saved-pill"; pill.setAttribute("role", "status");
+  pill.innerHTML = TICK_SVG + "<span>" + esc(t("form.done")) + "</span>";
   nav.appendChild(pill);
   var nr = nav.getBoundingClientRect(), hr = h.getBoundingClientRect(), rr = right.getBoundingClientRect();
-  var GAP = 8, left = hr.right - nr.left + 2, room = rr.left - hr.right - 2 - GAP;
-  if (pill.offsetWidth > room) { txt.textContent = num; }
-  var instead = pill.offsetWidth > room; // и без валюты не влезает — встаёт на место «История»
-  if (instead) { txt.textContent = num + cur; left = hr.left - nr.left; if (pill.offsetWidth > rr.left - hr.left - GAP) txt.textContent = num; }
+  var left = hr.right - nr.left + 2;
+  var instead = pill.offsetWidth > rr.left - hr.right - 10; // рядом не влезает — встаёт на место «История»
+  if (instead) left = hr.left - nr.left;
   pill.style.left = left + "px";
   f.pill = pill;
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;

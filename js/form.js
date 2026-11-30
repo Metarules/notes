@@ -244,8 +244,8 @@ function save() {
   resetForm();
   clearUrl();
   setSaving(false);
-  if (offline) { savedFlash(null); toast(t("form.savedOffline"), "net", TOAST_LONG_MS); } // без связи — жёлтое уведомление
-  else savedFlash(form); // «✓ −760 RSD» рядом с «История» (core.js)
+  if (offline) { savedFlash(false); toast(t("form.savedOffline"), "net", TOAST_LONG_MS); } // без связи — жёлтое уведомление
+  else savedFlash(true); // «✓ Сохранено» рядом с «История» (core.js)
   nextOp(); // операция разобрана — в форму сразу следующая из очереди, если есть
   flushOutbox(true); // пробуем сразу, даже если значок «Нет связи» ещё виден — связь могла вернуться
 }
