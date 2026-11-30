@@ -18,7 +18,7 @@ function opQueue(list) {
   store("opQueue", list.length ? JSON.stringify(list) : null);
   opLater(opLater().filter(function (s) { return list.indexOf(s) > -1; })); // разобранные — уже не отложенные
 }
-// Отложенные «Позже» операции (тексты сообщений): ушли в конец очереди и, вернувшись, предлагают «Не вносить».
+// Отложенные «Позже» операции (тексты сообщений): ушли в конец очереди и, вернувшись, предлагают «Удалить».
 // Только на время разбора: вышли из очереди (или открыли страницу заново) — у каждой снова сначала «Позже».
 // Порядок очереди при этом остаётся: отложенные так и стоят в конце.
 var opLaterNow = [];
@@ -79,9 +79,9 @@ function nextOp() {
   if (state.opText) applyPrefill();
 }
 // «Позже» — как «Skip» в приложениях разбора операций: сообщение уходит в конец очереди и вернётся, когда остальные
-// разобраны (число на значке не меняется). Вернувшееся отложенное на той же кнопке предлагает «Не вносить»:
+// разобраны (число на значке не меняется). Вернувшееся отложенное на той же кнопке предлагает «Удалить»:
 // на него уже было время, пора решить — внести или выбросить (дубль, пополнение, уже внесено вручную).
-// В очереди одно сообщение (было или осталось) — откладывать некуда: сразу «Не вносить».
+// В очереди одно сообщение (было или осталось) — откладывать некуда: сразу «Удалить».
 function dropNow(cur) { return isLater(cur) || opQueue().length === 1; }
 function skipOp() {
   if (state.editing || !state.opMode) return;
@@ -94,7 +94,7 @@ function skipOp() {
   showOp(q[0]);
   toast(t("op.postponed"), false, TOAST_SHORT_MS);
 }
-// «Не вносить» — сообщение выбрасывается из очереди; 5 секунд его можно вернуть («Отменить»)
+// «Удалить» — сообщение убирается из очереди, ничего не записывается; 5 секунд его можно вернуть («Отменить»)
 function dropOp(cur) {
   var name = state.prefill && state.prefill.merchant || "";
   resetForm();
@@ -120,7 +120,7 @@ function showOp(text) {
   if (state.opText) applyPrefill();
 }
 // Что видно об очереди и об источнике операции — без отдельной строки над формой, чтобы форма не сдвигалась:
-// магазин — мелко под суммой; во время разбора — «Позже» (у отложенной — «Не вносить») рядом с «Сохранить»; сколько осталось — число на значке
+// магазин — мелко под суммой; во время разбора — «Позже» (у отложенной — «Удалить») рядом с «Сохранить»; сколько осталось — число на значке
 // (уменьшилось — цифра въезжает снизу, значок слегка подпрыгивает: видно, что шаг сделан).
 function renderOpUi() {
   var m = !state.editing && state.prefill && state.prefill.merchant || "";
@@ -128,8 +128,8 @@ function renderOpUi() {
   el("amountField").classList.toggle("has-src", !!m);
   var skip = el("skipBtn"), drop = state.opMode && dropNow(state.opText);
   skip.classList.toggle("hidden", !state.opMode || !!state.editing);
-  skip.classList.toggle("drop", drop); // «Не вносить» — красным, как «Удалить»
-  el("skipLbl").textContent = t(drop ? "op.drop" : "op.later");
+  skip.classList.toggle("drop", drop); // «Удалить» — красным, как на экране изменения
+  el("skipLbl").textContent = t(drop ? "delete" : "op.later");
   el("delBtn").classList.toggle("hidden", !state.editing); // «Удалить» — только на экране «Изменение» (form.js)
   var n = opQueue().length, badge = el("opBadge"), cnt = el("opCount"), was = Number(cnt.textContent) || 0;
   cnt.textContent = n ? String(n) : "";

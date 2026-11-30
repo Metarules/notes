@@ -55,10 +55,9 @@ var I18N = {
   "form.smsFail": { ru: "Не получилось разобрать сообщение банка — введите сумму вручную", en: "Couldn't read the bank message — enter the amount manually", de: "Bankmitteilung nicht erkannt — Betrag bitte manuell eingeben", sr: "Poruka banke nije prepoznata — unesite iznos ručno", es: "No se pudo leer el mensaje del banco — introduce el importe a mano" },
   // очередь операций от шортката: номер на «Сохранить» («Сохранить · 1 из 3») и кнопка «Пропустить»
   "op.later": { ru: "Позже", en: "Later", de: "Später", sr: "Kasnije", es: "Más tarde" },
-  "op.drop": { ru: "Не вносить", en: "Don't record", de: "Nicht erfassen", sr: "Ne unositi", es: "No registrar" },
   "op.postponed": { ru: "Отложено — вернётся в конце", en: "Postponed — it will come back at the end", de: "Zurückgestellt — kommt am Ende wieder", sr: "Odloženo — vratiće se na kraju", es: "Pospuesto — volverá al final" },
-  "op.dropped": { ru: "Не вносим: {name}", en: "Not recorded: {name}", de: "Nicht erfasst: {name}", sr: "Ne unosimo: {name}", es: "No registrado: {name}" },
-  "op.droppedNone": { ru: "Операция не внесена", en: "Transaction not recorded", de: "Buchung nicht erfasst", sr: "Transakcija nije uneta", es: "Movimiento no registrado" },
+  "op.dropped": { ru: "Удалено: {name}", en: "Deleted: {name}", de: "Gelöscht: {name}", sr: "Obrisano: {name}", es: "Eliminado: {name}" },
+  "op.droppedNone": { ru: "Сообщение удалено", en: "Message deleted", de: "Nachricht gelöscht", sr: "Poruka obrisana", es: "Mensaje eliminado" },
   "op.badge": { ru: "Операции из сообщений банка: {n}. Нажмите, чтобы разобрать", en: "Bank messages to process: {n}. Tap to go through them", de: "Bankmitteilungen zu bearbeiten: {n}. Tippen zum Durchgehen", sr: "Poruke banke za obradu: {n}. Dodirnite da ih prođete", es: "Mensajes del banco por procesar: {n}. Toca para revisarlos" },
   "op.badgeStop": { ru: "Выйти из разбора операций — к пустой форме", en: "Stop going through bank messages — back to an empty form", de: "Durchgehen beenden — zurück zum leeren Formular", sr: "Prekini obradu — nazad na prazan obrazac", es: "Dejar de revisar — volver al formulario vacío" },
   "form.loadWhenOnline": { ru: "Загрузится, когда будет связь", en: "Will load when you're online", de: "Wird geladen, sobald eine Verbindung besteht", sr: "Učitaće se kada bude veze", es: "Se cargará cuando haya conexión" },
