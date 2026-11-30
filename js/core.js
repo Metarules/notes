@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 113;
+var PAGE_VERSION = 114;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "",
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -124,52 +124,25 @@ document.addEventListener("keydown", hideToast, true);
 
 var saving = false;
 function setSaving(on) {
-  var b = el("saveBtn");
+  var b = el("saveBtn"), f = savedFlash;
   saving = !!on;
   b.classList.toggle("saving", saving);
-  b.innerHTML = on ? '<span class="mini-spinner"></span>' : esc(t("save")) + HZ;
+  b.innerHTML = on ? '<span class="mini-spinner"></span>'
+    : f.timer ? '<span class="sv-tick">' + TICK_SVG + '</span><span class="sr">' + esc(t("form.done")) + "</span>" + HZ
+    : (f.back ? '<span class="sv-back">' + esc(t("save")) + "</span>" : esc(t("save"))) + HZ;
+  f.back = false;
   updateSaveBtn();
 }
-// Новая операция сохранена — рядом с «История ›» на мгновение выезжает «✓ Сохранено» и «уходит» в историю.
-// Форма при этом не меняется: поле суммы свободно для следующей операции, категории и кнопки не закрыты.
-// Не помещается рядом (видны значки очереди и «Нет связи») — встаёт на место надписи «История».
-// Без связи — по-прежнему жёлтое уведомление (form.js). savedFlash(false) — убрать сразу.
-var SAVED_FLASH_MS = 1300;
-var TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// Новая операция сохранена — надпись «Сохранить» на мгновение сменяется галочкой и возвращается.
+// Ничего не выезжает и не занимает места: отклик там же, где палец. Без связи — жёлтое уведомление (form.js).
+// savedFlash(false) — погасить сразу (сохранили без связи сразу после предыдущего сохранения)
+var SAVED_FLASH_MS = 700;
+var TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function savedFlash(on) {
-  var f = savedFlash;
+  var f = savedFlash, was = !!f.timer;
   clearTimeout(f.timer);
-  if (f.pill) { f.pill.remove(); f.pill = null; }
-  var h = el("histLink"); h.classList.remove("away");
-  if (!on) return;
-  var nav = el("navRow"), right = nav.querySelector(".nav-right");
-  var pill = document.createElement("span");
-  pill.className = "saved-pill"; pill.setAttribute("role", "status");
-  pill.innerHTML = TICK_SVG + "<span>" + esc(t("form.done")) + "</span>";
-  nav.appendChild(pill);
-  var nr = nav.getBoundingClientRect(), hr = h.getBoundingClientRect(), rr = right.getBoundingClientRect();
-  var left = hr.right - nr.left + 2;
-  var instead = pill.offsetWidth > rr.left - hr.right - 10; // рядом не влезает — встаёт на место «История»
-  if (instead) left = hr.left - nr.left;
-  pill.style.left = left + "px";
-  f.pill = pill;
-  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var E = "cubic-bezier(.2,.8,.2,1)";
-  function anim(node, frames, opts) { return node.animate && !calm ? node.animate(frames, opts) : null; }
-  if (instead) h.classList.add("away");
-  anim(pill, [{ transform: "translate(-24px,-50%) scale(.8)", opacity: 0 }, { transform: "translate(0,-50%)", opacity: 1 }], { duration: 260, easing: E });
-  var path = pill.querySelector("path");
-  if (path.getTotalLength && !calm) {
-    var L = path.getTotalLength();
-    anim(path, [{ strokeDasharray: L, strokeDashoffset: L }, { strokeDasharray: L, strokeDashoffset: 0 }], { duration: 320, delay: 150, easing: "cubic-bezier(.3,.7,.4,1)", fill: "backwards" });
-  }
-  if (!instead) anim(h, [{ transform: "none" }, { transform: "scale(1.08)" }, { transform: "none" }], { duration: 300, delay: 120 });
-  f.timer = setTimeout(function () {
-    var a = anim(pill, [{ transform: "translate(0,-50%)", opacity: 1 }, { transform: "translate(-30px,-50%) scale(.8)", opacity: 0 }], { duration: 240, easing: "ease-in", fill: "forwards" });
-    function end() { if (f.pill === pill) { pill.remove(); f.pill = null; h.classList.remove("away"); } }
-    if (a) a.onfinish = end; else end();
-    if (instead) h.classList.remove("away");
-  }, SAVED_FLASH_MS);
+  f.timer = on ? setTimeout(function () { f.timer = 0; f.back = true; setSaving(saving); }, SAVED_FLASH_MS) : 0;
+  if (on || was) setSaving(saving);
 }
 // «Сохранить» доступна, только когда есть сумма, выбрана категория и загружены справочники
 function amountValue() {
