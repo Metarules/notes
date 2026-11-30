@@ -81,11 +81,13 @@ function nextOp() {
 // «Позже» — как «Skip» в приложениях разбора операций: сообщение уходит в конец очереди и вернётся, когда остальные
 // разобраны (число на значке не меняется). Вернувшееся отложенное на той же кнопке предлагает «Не вносить»:
 // на него уже было время, пора решить — внести или выбросить (дубль, пополнение, уже внесено вручную).
+// В очереди одно сообщение (было или осталось) — откладывать некуда: сразу «Не вносить».
+function dropNow(cur) { return isLater(cur) || opQueue().length === 1; }
 function skipOp() {
   if (state.editing || !state.opMode) return;
   var q = opQueue(), cur = q[0];
   if (!cur) return;
-  if (isLater(cur)) { dropOp(cur); return; }
+  if (dropNow(cur)) { dropOp(cur); return; }
   q.push(q.shift());
   opQueue(q);
   opLater(opLater().concat([cur]));
@@ -124,7 +126,7 @@ function renderOpUi() {
   var m = !state.editing && state.prefill && state.prefill.merchant || "";
   el("opSource").textContent = m;
   el("amountField").classList.toggle("has-src", !!m);
-  var skip = el("skipBtn"), drop = state.opMode && isLater(state.opText);
+  var skip = el("skipBtn"), drop = state.opMode && dropNow(state.opText);
   skip.classList.toggle("hidden", !state.opMode || !!state.editing);
   skip.classList.toggle("drop", drop); // «Не вносить» — красным, как «Удалить»
   el("skipLbl").textContent = t(drop ? "op.drop" : "op.later");
