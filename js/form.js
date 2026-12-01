@@ -171,7 +171,7 @@ el("amount").addEventListener("paste", function (e) {
   var r = parseBankText(text);
   if (!r) { toast(state.loaded ? t("form.pasteNoAmount") : t("form.dictLoading"), false, TOAST_LONG_MS); return; }
   fillForm({ amount: r.amount, currencyId: r.currencyId, categoryId: merchantCategory(r.merchant) });
-  state.prefill = { merchant: r.merchant || "", fromClip: true }; // вставили из буфера — после сохранения очистим его
+  state.prefill = { merchant: r.merchant || "", fromClip: true, text: text }; // вставили из буфера — после сохранения очистим его
   renderOpUi();
   state.touched = true;
 });
@@ -230,6 +230,9 @@ function save() {
   }
   var p = state.prefill || {};
   form.merchant = p.merchant || "";
+  // операция из сообщения банка: запоминаем, где в нём сумма и магазин, — следующие такие разберутся точно (parse.js)
+  var srcText = state.opMode ? state.opText : p.text;
+  if (srcText) learnFormat(srcText, form);
   // текст банка был взят из буфера обмена — чистим буфер, чтобы следующий запуск не подставил ту же операцию.
   // Делаем сразу, пока идёт нажатие на кнопку: позже браузер запись в буфер не разрешит.
   if (p.fromClip) clearClipboard();
