@@ -159,7 +159,7 @@ applyTheme();
 applyPattern();
 applyHaptics();
 applySounds();
-applyCmp();
+store("cmp", null); // сравнения со средним больше нет — убираем его старую настройку
 applyStaticI18n();
 renderLangSelect();
 setSaving(false);

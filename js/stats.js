@@ -154,10 +154,8 @@ function loadStats(fresh) {
   }
   var key = statsKey(r);
   stats.range = r; stats.shown = null;
-  stats.cmp = cmpOn() ? compareRanges(k, r) : []; stats.cmpLoading = false;
   var cached = statsCached(key), seq = ++stats.seq;
   if (cached) renderStats(cached); else el("statsBody").innerHTML = '<div class="pending tall"><span class="spinner sm"></span></div>';
-  loadCompare(seq);
   if (navigator.onLine === false || state.offline) {
     setStatsSync(cached ? "staleOffline" : "");
     if (!cached) el("statsBody").innerHTML = '<div class="pending tall"><span class="net-text">' + esc(t("stats.waitNet")) + '</span></div>';
@@ -191,72 +189,11 @@ function loadOneStats(key, r, cached, seq) {
       '</span><button class="link inline" data-act="loadStats">' + esc(t("retry")) + '</button></div>';
   });
 }
-// ---------- сравнение со средним ----------
-// Итоги сравниваем со средним за CMP_PERIODS прошлых промежутков того же вида: для «С 20-го», месяца и года — предыдущие,
-// для своих дат — столько же дней перед ними, ещё раз столько же и т. д. Среднее, а не один прошлый — чтобы разовая
-// покупка в прошлом не давала «↑ 200%». Текущий, ещё не закончившийся промежуток сравниваем с теми же днями прошлых
-// (20–28 нояб. — со средним по 20–28 окт., сент., авг.): иначе неполный период всегда выглядел бы экономнее полного.
-// Промежутки, начавшиеся раньше первой операции в таблице, в среднее не берём — неполные данные его занизили бы.
-// Показываем любое отклонение: меньше 1% — с десятыми («↑ 0,3%»), совпало до десятых — серое «0%».
-// Сравнение включается в «Настройках», по умолчанию выключено (и не запрашивается).
-var CMP_PERIODS = 3;
-function cmpOn() { return store("cmp") === "on"; }
-function compareRanges(kind, r) {
-  var today = todayD(), partial = r.from <= today && today < r.to, first = fromKey(statsFirstDay()), list = [];
-  var len = dayDiff(r.from, r.to) + 1;
-  for (var j = 1; j <= CMP_PERIODS; j++) {
-    var p = kind === "c" ? { from: addDays(r.from, -len * j), to: addDays(r.from, -len * (j - 1) - 1) } : rangeFor(kind, stats.offset - j);
-    if (partial) { var cut = addDays(p.from, dayDiff(r.from, today)); if (cut < p.to) p.to = cut; }
-    p.partial = partial;
-    if (first && p.from >= first) list.push(p);
-  }
-  return list;
-}
-// цифры прошлых промежутков: сохранённые — сразу; нет — по запросу apiGetStats на каждый (прошлое не меняется — храним)
-function loadCompare(seq) {
-  var need = stats.cmp.filter(function (p) { return !statsCached(statsKey(p)); });
-  if (!need.length || navigator.onLine === false || state.offline) return;
-  // полные прошлые периоды придут в общем ответе, который уже идёт, — отдельно не просим
-  if (stats.kind !== "c" && !need[0].partial && statsAll.loading) return;
-  var left = need.length;
-  stats.cmpLoading = true;
-  function one() {
-    if (--left > 0 || seq !== stats.seq) return;
-    stats.cmpLoading = false;
-    if (stats.shown) renderStats(stats.shown); // не всё пришло — среднее по тому, что есть
-  }
-  need.forEach(function (p) {
-    call("apiGetStats", [dkey(p.from), dkey(p.to)], function (res) { statsSave([[statsKey(p), res]]); one(); }, one);
-  });
-}
-// среднее по прошлым промежуткам, цифры которых есть; ждём хотя бы один запрос — пока не показываем ничего
-function compareAvg() {
-  if (!cmpOn() || !stats.cmp.length) return null;
-  var got = stats.cmp.map(function (p) { return statsCached(statsKey(p)); }).filter(Boolean);
-  if (got.length < stats.cmp.length && stats.cmpLoading) return null; // часть ещё грузится — покажем, когда придёт всё
-  if (!got.length) return null;
-  function avg(k) { return got.reduce(function (s, x) { return s + (Number(x[k]) || 0); }, 0) / got.length; }
-  return { spent: avg("spent"), income: avg("income") };
-}
-// «↑ 18%» / «↓ 7%» к среднему, рядом с подписью «Траты» / «Доходы»: рост трат — красный, рост доходов — зелёный
-function deltaHtml(cur, avg, goodUp) {
-  if (!(avg > 0)) return "";
-  var d = (cur - avg) / avg * 100, a = Math.abs(d);
-  var shown = a > 999 ? "&gt;999" : a >= 0.95 ? String(Math.round(a)) : esc(fmtNum(Math.round(a * 10) / 10)); // 0,3 — по-местному
-  if (shown === "0") return ' <span class="dpct">0%</span>'; // совпало — без стрелки и без цвета
-  var up = d > 0;
-  return ' <span class="dpct ' + (up === goodUp ? "good" : "bad") + '">' + (up ? "↑" : "↓") + "\u2009" + shown + "%</span>";
-}
-// переключатель в «Настройках»; статистика пересчитается, когда на неё вернутся (showTab → loadStats)
-function applyCmp() { el("cmpSwitch").setAttribute("aria-checked", cmpOn() ? "true" : "false"); }
-function toggleCmp() { store("cmp", cmpOn() ? null : "on"); applyCmp(); haptic(1); }
-
 function renderStats(res) {
   stats.shown = res;
-  var avg = compareAvg(); // сравнение — в строке подписи, своего места не занимает: появляется без сдвига
-  var html = '<div class="card stat-sum"><div><div class="cap">' + esc(t("stats.spent")) + (avg ? deltaHtml(res.spent || 0, avg.spent, false) : "") +
+  var html = '<div class="card stat-sum"><div><div class="cap">' + esc(t("stats.spent")) +
     '</div><div class="val">' + esc(fmtEur(res.spent)) + '</div></div>' +
-    '<div><div class="cap">' + esc(t("stats.income")) + (avg ? deltaHtml(res.income || 0, avg.income, true) : "") +
+    '<div><div class="cap">' + esc(t("stats.income")) +
     '</div><div class="val">' + esc(fmtEur(res.income)) + '</div></div>';
   // баланс: зелёный — в плюсе, красный — в минусе
   var bal = Math.round(((res.income || 0) - (res.spent || 0)) * 100) / 100;
