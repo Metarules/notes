@@ -229,7 +229,9 @@ function labelOpsHead() {
     '<button class="lbl-rename" data-act="renameLabelStart" aria-label="' + esc(t("lbl.rename")) + '">' + ICON_PENCIL + HZ + '</button></div>' +
     '<div class="sub">' + esc(c.label) + ' · ' + esc(c.sums) + '</div>';
 }
-var ICON_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+// значок «изменить»: карандаш над открытым квадратом
+var ICON_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M17.6 3.4a2 2 0 0 1 2.9 2.9L12 14.8l-3.6.8.8-3.6z"/><path d="M15.8 5.2l2.9 2.9"/></svg>';
 
 // касание метки в статистике — её операции за промежуток (тот же экран, что у категории, catops.js)
 function openLabelOps(i) {
