@@ -1,6 +1,7 @@
 // Метки операций: короткая пометка к операции — поездка, событие, подарок («Отпуск: UK осень», «Подарок дяде Олегу»).
 // В форме — бирка слева в поле суммы (там, где раньше был «−»): без метки серая контурная, с меткой — фиолетовая
-// залитая. Касание — шторка снизу: поле названия, недавние метки, «Убрать метку». Названия метки в форме нет
+// залитая. Касание — шторка снизу: поле названия, недавние метки; выбранная —
+// с галочкой, повторное касание её снимает. Названия метки в форме нет
 // (место под суммой — для магазина из SMS); оно видно в шторке, в «Операциях» (строка под суммой, с маленькой биркой)
 // и внизу «Статистики» (суммы по меткам за промежуток; касание — операции метки, как у категории).
 // Фиолетовый цвет — только для меток.
@@ -69,25 +70,32 @@ function closeLabels() {
 // список: недавние (с подходящими к набранному), текущая метка — с галочкой
 function renderLabelList() {
   var q = cleanLabel(el("lblInput").value).toLowerCase();
-  var list = recentLabels().filter(function (x) { return !q || x.label.toLowerCase().indexOf(q) > -1; }).slice(0, LABEL_RECENT_MAX);
   var cur = state.label.toLowerCase();
+  // текущая метка — всегда первой (её снимают повторным касанием), даже если её нет среди недавних
+  var rl = recentLabels();
+  var all = rl.filter(function (x) { return x.label.toLowerCase() !== cur; });
+  if (state.label) all.unshift({ label: state.label, count: (rl.filter(function (x) { return x.label.toLowerCase() === cur; })[0] || {}).count || 0 });
+  var list = all.filter(function (x) { return !q || x.label.toLowerCase().indexOf(q) > -1; }).slice(0, LABEL_RECENT_MAX);
   el("lblRecentCap").classList.toggle("hidden", !list.length);
   el("lblList").innerHTML = list.map(function (x, i) {
     var on = x.label.toLowerCase() === cur;
-    return '<button class="lbl-opt' + (on ? " on" : "") + '" data-act="pickLabel" data-arg="' + esc(x.label) + '">' +
+    return '<button class="lbl-opt' + (on ? " on" : "") + '" data-act="pickLabel" data-arg="' + esc(x.label) + '" aria-pressed="' + on + '">' +
       '<span class="chk" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="nm">' + esc(x.label) + '</span>' +
       (x.count ? '<span class="cnt">' + esc(t("lbl.count", { n: x.count })) + '</span>' : '') + HZ + '</button>';
   }).join("");
-  el("lblRemove").classList.toggle("hidden", !state.label);
 }
-function pickLabel(name) { setLabel(name); formChanged(true); closeLabels(); }
+// касание метки — поставить её; касание уже выбранной (с галочкой) — снять
+function pickLabel(name) {
+  setLabel(cleanLabel(name).toLowerCase() === state.label.toLowerCase() ? "" : name);
+  formChanged(true);
+  closeLabels();
+}
 // «Готово» и Enter: набранное — новая метка; ничего не набрано — оставить как было
 function labelsDone() {
   var v = cleanLabel(el("lblInput").value);
   if (v) { setLabel(v); formChanged(true); }
   closeLabels();
 }
-function removeLabel() { setLabel(""); formChanged(true); closeLabels(); }
 
 el("lblInput").addEventListener("input", renderLabelList);
 el("lblInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); labelsDone(); } });
@@ -100,7 +108,9 @@ el("lblShade").addEventListener("click", closeLabels);
 var LBL_SWIPE_CLOSE_PX = 90;    // насколько стянуть вниз, чтобы закрылась
 var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения вниз, пикс./мс
 (function () {
-  var panel = el("lblPanel"), y0 = 0, t0 = 0, dy = 0, drag = false, maybe = false;
+  var panel = el("lblPanel"), y0 = 0, t0 = 0, dy = 0, drag = false, maybe = false, eatClick = false;
+  // после того как шторку тянули, отпускание пальца не должно выбрать метку, с которой начали тянуть
+  panel.addEventListener("click", function (e) { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
   panel.addEventListener("touchstart", function (e) {
     if (e.touches.length !== 1) return;
     y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0;
@@ -122,6 +132,8 @@ var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения �
   function end() {
     if (!drag) { maybe = false; return; }
     drag = maybe = false;
+    eatClick = true;
+    setTimeout(function () { eatClick = false; }, 400); // клика может и не быть — тогда не съедаем следующий настоящий
     panel.classList.remove("dragging");
     var v = dy / Math.max(1, Date.now() - t0);
     if (dy > LBL_SWIPE_CLOSE_PX || v > LBL_SWIPE_FLICK) {

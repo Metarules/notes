@@ -48,7 +48,6 @@ var I18N = {
   "lbl.title": { ru: "Метка", en: "Label", de: "Markierung", sr: "Oznaka", es: "Etiqueta" },
   "lbl.placeholder": { ru: "Название или событие", en: "Name or event", de: "Name oder Ereignis", sr: "Naziv ili događaj", es: "Nombre o evento" },
   "lbl.recent": { ru: "Недавние", en: "Recent", de: "Zuletzt", sr: "Nedavne", es: "Recientes" },
-  "lbl.remove": { ru: "Убрать метку", en: "Remove label", de: "Markierung entfernen", sr: "Ukloni oznaku", es: "Quitar etiqueta" },
   "lbl.count": { ru: "{n} опер.", en: "{n} ops", de: "{n} Buch.", sr: "{n} trans.", es: "{n} oper." },
   "stats.labels": { ru: "Метки", en: "Labels", de: "Markierungen", sr: "Oznake", es: "Etiquetas" },
   "kbd.done": { ru: "Готово", en: "Done", de: "Fertig", sr: "Gotovo", es: "Listo" },

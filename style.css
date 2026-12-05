@@ -413,4 +413,3 @@ html[data-theme="dark"] { --lbl:#a78bfa; --lbl-soft:#2a2340; }
 .lbl-opt .chk { width:20px; text-align:center; color:var(--lbl); font-weight:700; }
 .lbl-opt .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lbl-opt .cnt { color:var(--muted); font-size:13px; }
-.lbl-remove { width:100%; margin-top:14px; }

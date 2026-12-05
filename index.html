@@ -20,8 +20,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <title>Бюджет</title>
   <!-- тема — до отрисовки страницы, чтобы не мигала светлая; отдельным файлом: встроенные скрипты запрещены (CSP) -->
-  <script src="js/theme-init.js?v=122"></script>
-  <link rel="stylesheet" href="style.css?v=122">
+  <script src="js/theme-init.js?v=123"></script>
+  <link rel="stylesheet" href="style.css?v=123">
 </head>
 <body>
   <div id="loader" class="loader">
@@ -178,7 +178,7 @@
     </div>
   </div>
 
-  <!-- шторка выбора метки (labels.js): название или событие, недавние метки, «Убрать метку» -->
+  <!-- шторка выбора метки (labels.js): название или событие, недавние метки (выбранная — с галочкой, повторное касание снимает) -->
   <div id="lblSheet" class="lbl-sheet hidden" aria-hidden="true">
     <div id="lblShade" class="lbl-shade"></div>
     <div id="lblPanel" class="lbl-panel" role="dialog" aria-labelledby="lblTitle">
@@ -187,7 +187,6 @@
       <label class="lbl-field"><svg class="tag-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg><input id="lblInput" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Название или событие" data-i18n-ph="lbl.placeholder"></label>
       <div id="lblRecentCap" class="lbl-cap" data-i18n="lbl.recent">Недавние</div>
       <div id="lblList" class="lbl-list"></div>
-      <button id="lblRemove" class="btn del-btn lbl-remove" data-act="removeLabel" data-i18n="lbl.remove">Убрать метку</button>
     </div>
   </div>
 
@@ -195,22 +194,22 @@
 
   <!-- скрипты страницы: обычные (не модули), по порядку — app.js с запуском последним.
        ?v= — номер релиза страницы: после обновления телефон не возьмёт старый файл из кэша -->
-  <script src="js/i18n.js?v=122"></script>
-  <script src="js/core.js?v=122"></script>
-  <script src="js/sounds.js?v=122"></script>
-  <script src="js/api.js?v=122"></script>
-  <script src="js/parse.js?v=122"></script>
-  <script src="js/sms.js?v=122"></script>
-  <script src="js/theme.js?v=122"></script>
-  <script src="js/stats.js?v=122"></script>
-  <script src="js/layout.js?v=122"></script>
-  <script src="js/queue.js?v=122"></script>
-  <script src="js/form.js?v=122"></script>
-  <script src="js/keypad.js?v=122"></script>
-  <script src="js/labels.js?v=122"></script>
-  <script src="js/history.js?v=122"></script>
-  <script src="js/catops.js?v=122"></script>
-  <script src="js/actions.js?v=122"></script>
-  <script src="js/app.js?v=122"></script>
+  <script src="js/i18n.js?v=123"></script>
+  <script src="js/core.js?v=123"></script>
+  <script src="js/sounds.js?v=123"></script>
+  <script src="js/api.js?v=123"></script>
+  <script src="js/parse.js?v=123"></script>
+  <script src="js/sms.js?v=123"></script>
+  <script src="js/theme.js?v=123"></script>
+  <script src="js/stats.js?v=123"></script>
+  <script src="js/layout.js?v=123"></script>
+  <script src="js/queue.js?v=123"></script>
+  <script src="js/form.js?v=123"></script>
+  <script src="js/keypad.js?v=123"></script>
+  <script src="js/labels.js?v=123"></script>
+  <script src="js/history.js?v=123"></script>
+  <script src="js/catops.js?v=123"></script>
+  <script src="js/actions.js?v=123"></script>
+  <script src="js/app.js?v=123"></script>
 </body>
 </html>

@@ -19,7 +19,6 @@ var ACTIONS = {
   openLabels: function () { openLabels(); },
   pickLabel: function (a) { pickLabel(a); },
   labelsDone: function () { labelsDone(); },
-  removeLabel: function () { removeLabel(); },
   closeLabels: function () { closeLabels(); },
   openLabelOps: function (a) { openLabelOps(a); },
   clearAmount: function () { clearAmount(); },
