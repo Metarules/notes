@@ -151,19 +151,24 @@ el("lblShade").addEventListener("click", closeLabels);
 // иначе шторка возвращается на место
 var LBL_SWIPE_CLOSE_PX = 90;    // насколько стянуть вниз, чтобы закрылась
 var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения вниз, пикс./мс
+var LBL_TAP_SLOP_PX = 10;       // палец сдвинулся больше — это жест (прокрутка, смахивание), а не нажатие на метку
 (function () {
   var panel = el("lblPanel"), y0 = 0, t0 = 0, dy = 0, drag = false, maybe = false, eatClick = false;
   // после того как шторку тянули, отпускание пальца не должно выбрать метку, с которой начали тянуть
   panel.addEventListener("click", function (e) { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  var x0 = 0, moved = false;
   panel.addEventListener("touchstart", function (e) {
     if (e.touches.length !== 1) return;
-    y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0;
     maybe = panel.scrollTop <= 0;
-    drag = false;
+    drag = moved = false;
   }, { passive: true });
   panel.addEventListener("touchmove", function (e) {
+    var tc = e.touches[0];
+    // палец заметно сдвинулся (в любую сторону) — это уже не нажатие, а жест: метку под ним не выбираем
+    if (Math.abs(tc.clientX - x0) > LBL_TAP_SLOP_PX || Math.abs(tc.clientY - y0) > LBL_TAP_SLOP_PX) moved = true;
     if (!maybe) return;
-    dy = e.touches[0].clientY - y0;
+    dy = tc.clientY - y0;
     if (!drag) {
       if (dy < 6) { if (dy < -6) maybe = false; return; } // вверх — обычная прокрутка списка
       drag = true;
@@ -173,14 +178,19 @@ var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения �
     e.preventDefault();
     panel.style.transform = "translateY(" + Math.max(0, dy) + "px)";
   }, { passive: false });
-  function end(e) {
-    if (!drag) { maybe = false; return; }
-    // тянули шторку — касание не нажатие: отменяем клик, который iOS иначе пошлёт метке под пальцем
+  // отменить нажатие, которое iOS пошлёт метке под пальцем, и ещё немного после отпускания
+  // метки не нажимаются (на iOS нажатие может прийти чуть позже)
+  function noPress(e) {
     if (e && e.cancelable) e.preventDefault();
-    drag = maybe = false;
     eatClick = true;
-    // и ещё немного после отпускания метки не нажимаются (на iOS нажатие может прийти чуть позже)
+    panel.classList.add("nopress");
     setTimeout(function () { eatClick = false; panel.classList.remove("nopress"); }, 700);
+  }
+  function end(e) {
+    if (!drag) { maybe = false; if (moved) noPress(e); return; }
+    // тянули шторку — касание не нажатие
+    noPress(e);
+    drag = maybe = false;
     panel.classList.remove("dragging");
     var v = dy / Math.max(1, Date.now() - t0);
     if (dy > LBL_SWIPE_CLOSE_PX || v > LBL_SWIPE_FLICK) {
