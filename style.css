@@ -394,8 +394,9 @@ html[data-theme="dark"] { --lbl:#a78bfa; --lbl-soft:#2a2340; }
 .lbl-panel { position:absolute; left:0; right:0; bottom:0; max-height:85%; overflow:auto; background:var(--card); border-radius:16px 16px 0 0;
   padding:8px 16px max(20px, env(safe-area-inset-bottom)); box-shadow:0 -8px 24px rgba(0,0,0,.2); animation:lbl-up .25s cubic-bezier(.2,.8,.2,1);
   transition:transform .2s cubic-bezier(.2,.8,.2,1); overscroll-behavior:contain; }
-/* шторку тянут пальцем — без задержки */
+/* шторку тянут пальцем — без задержки; пока тянут, метки под пальцем не нажимаются */
 .lbl-panel.dragging { transition:none; }
+.lbl-panel.nopress * { pointer-events:none; }
 @keyframes lbl-up { from { transform:translateY(100%); } }
 @keyframes lbl-fade { from { opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .lbl-panel, .lbl-shade { animation:none; } }

@@ -52,6 +52,7 @@ function openLabels() {
   closeKbd();
   closeCurPanel();
   lbl.open = true;
+  el("lblPanel").classList.remove("nopress");
   el("lblInput").value = "";
   renderLabelList();
   el("lblSheet").classList.remove("hidden");
@@ -123,17 +124,20 @@ var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения �
     if (!drag) {
       if (dy < 6) { if (dy < -6) maybe = false; return; } // вверх — обычная прокрутка списка
       drag = true;
-      panel.classList.add("dragging");
+      panel.classList.add("dragging", "nopress");
       if (document.activeElement === el("lblInput")) el("lblInput").blur(); // клавиатура не мешает тянуть
     }
     e.preventDefault();
     panel.style.transform = "translateY(" + Math.max(0, dy) + "px)";
   }, { passive: false });
-  function end() {
+  function end(e) {
     if (!drag) { maybe = false; return; }
+    // тянули шторку — касание не нажатие: отменяем клик, который iOS иначе пошлёт метке под пальцем
+    if (e && e.cancelable) e.preventDefault();
     drag = maybe = false;
     eatClick = true;
-    setTimeout(function () { eatClick = false; }, 400); // клика может и не быть — тогда не съедаем следующий настоящий
+    // и ещё немного после отпускания метки не нажимаются (на iOS нажатие может прийти чуть позже)
+    setTimeout(function () { eatClick = false; panel.classList.remove("nopress"); }, 700);
     panel.classList.remove("dragging");
     var v = dy / Math.max(1, Date.now() - t0);
     if (dy > LBL_SWIPE_CLOSE_PX || v > LBL_SWIPE_FLICK) {
@@ -141,7 +145,7 @@ var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения �
       setTimeout(closeLabels, 200);
     } else panel.style.transform = "";
   }
-  panel.addEventListener("touchend", end);
+  panel.addEventListener("touchend", end, { passive: false });
   panel.addEventListener("touchcancel", end);
 })();
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lbl.open) closeLabels(); });
