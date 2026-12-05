@@ -1,0 +1,141 @@
+// Метки операций: короткая пометка к операции — поездка, событие, подарок («Отпуск: UK осень», «Подарок дяде Олегу»).
+// В форме — бирка слева в поле суммы (там, где раньше был «−»): без метки серая контурная, с меткой — фиолетовая
+// залитая. Касание — шторка снизу: поле названия, недавние метки, «Убрать метку». Названия метки в форме нет
+// (место под суммой — для магазина из SMS); оно видно в шторке, в «Операциях» (строка под суммой, с маленькой биркой)
+// и внизу «Статистики» (суммы по меткам за промежуток; касание — операции метки, как у категории).
+// Фиолетовый цвет — только для меток.
+//
+// Метка хранится в столбце «Метка» таблицы. Сервер принимает её в form.label (add, addMany, update), отдаёт в операциях
+// (label), в init — список недавних меток (labels: [{label, count}]), в статистике — суммы по меткам
+// (labels: [{label, spent, income, count}]).
+
+var LABEL_MAX = 40;        // длина названия метки
+var LABEL_RECENT_MAX = 8;  // сколько недавних меток показывать в шторке
+
+// бирка: та же форма на кнопке в поле суммы, в «Операциях» и в «Статистике» (размер задаёт CSS)
+var TAG_SVG = '<svg class="tag-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path class="tag-fill" d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>';
+
+function cleanLabel(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, LABEL_MAX); }
+
+// ---------- метка в форме ----------
+function setLabel(s) {
+  state.label = cleanLabel(s);
+  var b = el("labelBtn");
+  b.classList.toggle("on", !!state.label);
+  b.setAttribute("aria-label", state.label ? t("lbl.ariaSet", { name: state.label }) : t("lbl.aria"));
+}
+
+// ---------- шторка ----------
+var lbl = { open: false };
+// недавние метки: из операций, что уже на телефоне (новые сверху), потом — список сервера
+function recentLabels() {
+  var seen = {}, out = [];
+  function add(name, count) {
+    name = cleanLabel(name);
+    var k = name.toLowerCase();
+    if (!name || seen[k]) return;
+    seen[k] = 1;
+    out.push({ label: name, count: count || 0 });
+  }
+  (state.recent || []).forEach(function (x) { add(x.label); });
+  (state.labels || []).forEach(function (x) { add(x.label, x.count); });
+  return out;
+}
+function openLabels() {
+  if (lbl.open) return;
+  closeKbd();
+  closeCurPanel();
+  lbl.open = true;
+  el("lblInput").value = "";
+  renderLabelList();
+  el("lblSheet").classList.remove("hidden");
+  el("lblSheet").setAttribute("aria-hidden", "false");
+  // недавних нет — сразу печатать новую; есть — сначала список, клавиатура по касанию поля
+  if (!recentLabels().length) setTimeout(function () { el("lblInput").focus(); }, 50);
+}
+function closeLabels() {
+  if (!lbl.open) return;
+  lbl.open = false;
+  el("lblInput").blur();
+  el("lblSheet").classList.add("hidden");
+  el("lblSheet").setAttribute("aria-hidden", "true");
+}
+// список: недавние (с подходящими к набранному), текущая метка — с галочкой
+function renderLabelList() {
+  var q = cleanLabel(el("lblInput").value).toLowerCase();
+  var list = recentLabels().filter(function (x) { return !q || x.label.toLowerCase().indexOf(q) > -1; }).slice(0, LABEL_RECENT_MAX);
+  var cur = state.label.toLowerCase();
+  el("lblRecentCap").classList.toggle("hidden", !list.length);
+  el("lblList").innerHTML = list.map(function (x, i) {
+    var on = x.label.toLowerCase() === cur;
+    return '<button class="lbl-opt' + (on ? " on" : "") + '" data-act="pickLabel" data-arg="' + esc(x.label) + '">' +
+      '<span class="chk" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="nm">' + esc(x.label) + '</span>' +
+      (x.count ? '<span class="cnt">' + esc(t("lbl.count", { n: x.count })) + '</span>' : '') + HZ + '</button>';
+  }).join("");
+  el("lblRemove").classList.toggle("hidden", !state.label);
+}
+function pickLabel(name) { setLabel(name); formChanged(true); closeLabels(); }
+// «Готово» и Enter: набранное — новая метка; ничего не набрано — оставить как было
+function labelsDone() {
+  var v = cleanLabel(el("lblInput").value);
+  if (v) { setLabel(v); formChanged(true); }
+  closeLabels();
+}
+function removeLabel() { setLabel(""); formChanged(true); closeLabels(); }
+
+el("lblInput").addEventListener("input", renderLabelList);
+el("lblInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); labelsDone(); } });
+// касание затемнения — закрыть без изменений
+el("lblShade").addEventListener("click", closeLabels);
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lbl.open) closeLabels(); });
+
+// ---------- метка в списках операций ----------
+// «· [бирка] Подарок дяде Олегу» — в строке под суммой
+function labelHtml(name) {
+  return name ? ' <span class="op-lbl">' + TAG_SVG + esc(name) + '</span>' : "";
+}
+
+// ---------- метки в статистике ----------
+// под суммой трат / доходов — бирка и сколько из неё по меткам
+function labeledSum(res, key) {
+  return (res.labels || []).reduce(function (s, x) { return s + (Number(x[key]) || 0); }, 0);
+}
+function statLabeledHtml(res, key) {
+  var s = Math.round(labeledSum(res, key) * 100) / 100;
+  return s > 0 ? '<div class="lbl-part">' + TAG_SVG + esc(fmtEur(s)) + '</div>' : "";
+}
+// блок в самом низу статистики: метки промежутка с суммами (траты; доходы — зелёным «+»)
+function statLabelsBlock(res) {
+  var list = (res.labels || []).filter(function (x) { return x.spent > 0 || x.income > 0; })
+    .sort(function (a, b) { return (b.spent + b.income) - (a.spent + a.income); });
+  if (!list.length) return "";
+  return '<div class="sect">' + esc(t("stats.labels")) + '</div><div class="card">' + list.map(function (x, i) {
+    var parts = [];
+    if (x.spent > 0) parts.push(esc(fmtEur(x.spent)));
+    if (x.income > 0) parts.push('<span class="plus">+' + esc(fmtEur(x.income)) + '</span>');
+    return '<div class="catrow lblrow tap" data-act="openLabelOps" data-arg="' + i + '"><div class="top"><span class="nm">' + TAG_SVG + esc(x.label) + '</span>' +
+      '<span class="amt">' + parts.join(" · ") + '</span></div></div>';
+  }).join("") + '</div>';
+}
+// касание метки в статистике — её операции за промежуток (тот же экран, что у категории, catops.js)
+function openLabelOps(i) {
+  var res = stats.shown, r = stats.range;
+  if (!res || !r) return;
+  var list = (res.labels || []).filter(function (x) { return x.spent > 0 || x.income > 0; })
+    .sort(function (a, b) { return (b.spent + b.income) - (a.spent + a.income); });
+  var x = list[Number(i)];
+  if (!x) return;
+  catv.cur = { tag: x.label, kind: "", from: dkey(r.from), to: dkey(r.to), sum: x.spent,
+    label: stats.kind === "c" ? fmtDayMonth(r.from, r.from.getFullYear() !== r.to.getFullYear()) + " – " + fmtDayMonth(r.to, true) : rangeLabel(stats.kind, r) };
+  catv.scroll = el("scroller").scrollTop;
+  var sums = [];
+  if (x.spent > 0) sums.push(fmtEur(x.spent));
+  if (x.income > 0) sums.push("+" + fmtEur(x.income));
+  el("catHead").innerHTML = '<div class="ttl lbl-ttl">' + TAG_SVG + esc(x.label) + '</div>' +
+    '<div class="sub">' + esc(catv.cur.label) + ' · ' + esc(sums.join(" · ")) + '</div>';
+  el("catList").innerHTML = "";
+  catv.items = []; catv.st = ""; catv.over = {};
+  navTo("cat");
+  loadCatOps();
+}

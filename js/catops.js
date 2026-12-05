@@ -34,6 +34,8 @@ function openCatOps(arg) {
 // операция подходит: та категория, тот знак (траты / доходы) и дата внутри промежутка
 function catMatch(x) {
   var c = catv.cur, n = Number(x.amount);
+  // операции метки (labels.js): та метка, любой знак, дата внутри промежутка
+  if (c.tag) return cleanLabel(x.label).toLowerCase() === c.tag.toLowerCase() && x.dayKey >= c.from && x.dayKey <= c.to;
   return String(x.categoryId) === c.id && (c.kind === "income" ? n > 0 : n < 0) && x.dayKey >= c.from && x.dayKey <= c.to;
 }
 function oldestKey(list) { return list.length ? list[list.length - 1].dayKey || "" : ""; }
@@ -61,7 +63,9 @@ function drawCat() {
       '<div class="card tx"><div class="tx-main">' +
       '<div><span class="amount' + (n > 0 ? " pos" : "") + '">' + esc(fmtNum(n)) + " " + esc(r.currencyId) + '</span>' +
       (r.amountEUR !== "" && r.currencyId !== "EUR" ? ' <span class="muted">' + esc(fmtNum(r.amountEUR)) + ' EUR</span>' : '') + '</div>' +
-      (r.time ? '<div class="tx-sub">' + esc(r.time) + '</div>' : '') +
+      // у метки — ещё и категория (в шапке её нет), у категории — метка операции
+      (catv.cur.tag ? '<div class="tx-sub">' + esc(categoryName(r.categoryId) || r.categoryName || "") + (r.time ? ' · ' + esc(r.time) : '') + '</div>'
+        : r.time || r.label ? '<div class="tx-sub">' + esc(r.time || "") + labelHtml(r.label) + '</div>' : '') +
       (r.pending ? '<div class="tx-sub tx-status"><span class="q sending"><span class="q-spin"></span>' + esc(t("st.saving")) + '</span></div>' : '') +
       '</div></div></div>';
   });

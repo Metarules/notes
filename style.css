@@ -124,7 +124,7 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
    сумма просто чуть поднимается. По ширине — от знака до крестика, длинное название обрезается многоточием */
 .amount-field { position:relative; }
 .amount-field.has-src .amt-view { padding-top:4px; padding-bottom:20px; }
-.amount-field .src { display:none; position:absolute; left:1px; right:127px; bottom:6px; padding-left:14px; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+.amount-field .src { display:none; position:absolute; left:53px; right:127px; bottom:6px; padding-left:14px; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
 .amount-field.has-src .src { display:block; }
 .amount-field .clear { flex:0 0 40px; border:0; background:transparent; color:var(--muted); font-size:18px; padding:0; }
 #clearAmt.hidden { display:block !important; visibility:hidden; }
@@ -366,3 +366,49 @@ html[data-theme="dark"] .kk:active { filter:brightness(1.35); }
 .kk.fn .d { font-size:28px; font-weight:400; }
 .kk.fn svg { width:26px; height:26px; }
 .kk.fn:active { background:var(--kbd-key); filter:none; }
+
+/* ---------- метки (labels.js) ----------
+   Фиолетовый — только для меток. Бирка одна и та же: на кнопке в поле суммы, в «Операциях», в «Статистике» */
+:root { --lbl:#7c3aed; --lbl-soft:#f1ebff; }
+html[data-theme="dark"] { --lbl:#a78bfa; --lbl-soft:#2a2340; }
+.tag-ico { flex:0 0 auto; }
+.tag-ico .tag-fill { fill:none; }
+/* кнопка-бирка слева в поле суммы (на месте прежней кнопки «−»): без метки серая контурная, с меткой фиолетовая залитая */
+.lbl-btn { flex:0 0 52px; display:flex; align-items:center; justify-content:center; border:0; border-right:1px solid var(--line); background:transparent; color:var(--muted); padding:0; position:relative; }
+.lbl-btn .tag-ico { width:22px; height:22px; }
+.lbl-btn.on { background:var(--lbl-soft); color:var(--lbl); }
+.lbl-btn.on .tag-fill { fill:currentColor; fill-opacity:.2; }
+/* в строках операций — маленькая бирка и название */
+.op-lbl { color:var(--lbl); font-weight:600; margin-left:6px; }
+.op-lbl .tag-ico { width:12px; height:12px; vertical-align:-1px; margin-right:3px; }
+/* статистика: под суммой — бирка и сколько из неё по меткам; блок меток внизу */
+.lbl-part { display:flex; align-items:center; gap:4px; margin-top:4px; color:var(--lbl); font-size:13px; font-weight:600; white-space:nowrap; }
+.lbl-part .tag-ico { width:13px; height:13px; }
+.lblrow .nm { display:flex; align-items:center; gap:6px; }
+.lblrow .tag-ico, .lbl-ttl .tag-ico { width:15px; height:15px; color:var(--lbl); }
+.lbl-ttl { display:flex; align-items:center; gap:8px; }
+.lbl-ttl .tag-ico { width:20px; height:20px; }
+.lblrow .plus { color:var(--ok); }
+/* шторка выбора метки */
+.lbl-sheet { position:fixed; inset:0; z-index:18; }
+.lbl-shade { position:absolute; inset:0; background:rgba(0,0,0,.35); animation:lbl-fade .2s ease; }
+.lbl-panel { position:absolute; left:0; right:0; bottom:0; max-height:85%; overflow:auto; background:var(--card); border-radius:16px 16px 0 0;
+  padding:8px 16px max(20px, env(safe-area-inset-bottom)); box-shadow:0 -8px 24px rgba(0,0,0,.2); animation:lbl-up .25s cubic-bezier(.2,.8,.2,1); }
+@keyframes lbl-up { from { transform:translateY(100%); } }
+@keyframes lbl-fade { from { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .lbl-panel, .lbl-shade { animation:none; } }
+.lbl-panel > * { max-width:480px; margin-left:auto; margin-right:auto; }
+.lbl-grab { width:36px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 10px; }
+.lbl-head { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; margin-bottom:12px; }
+.lbl-head .ttl { font-size:17px; font-weight:600; }
+.lbl-done { justify-self:end; border:0; background:transparent; color:var(--lbl); font-size:17px; font-weight:600; padding:6px 0; min-height:44px; }
+.lbl-field { display:flex; align-items:center; gap:8px; height:44px; padding:0 12px; border-radius:10px; background:var(--bg); color:var(--muted); }
+.lbl-field .tag-ico { width:16px; height:16px; }
+.lbl-field input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:var(--text); font-size:17px; }
+.lbl-cap { font-size:12px; color:var(--muted); font-weight:600; margin-top:14px; margin-bottom:4px; padding:0 4px; }
+.lbl-opt { position:relative; display:flex; align-items:center; gap:8px; width:100%; min-height:48px; padding:0 4px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--text); font-size:16px; text-align:left; }
+.lbl-opt:first-child { border-top:0; }
+.lbl-opt .chk { width:20px; text-align:center; color:var(--lbl); font-weight:700; }
+.lbl-opt .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lbl-opt .cnt { color:var(--muted); font-size:13px; }
+.lbl-remove { width:100%; margin-top:14px; }

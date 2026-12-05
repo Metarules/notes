@@ -142,12 +142,12 @@ function pasteFromClipboard() {
   var field = el("amountField");
   // нажатие на поле суммы (не на крестик и не на валюту) — открыть клавиатуру; долгое — вставить из буфера
   field.addEventListener("click", function (e) {
-    if (e.target.closest("#clearAmt") || e.target.closest("#curBtn")) return;
+    if (e.target.closest("#clearAmt") || e.target.closest("#curBtn") || e.target.closest("#labelBtn")) return;
     if (kbd.pasteDone) { kbd.pasteDone = false; return; }
     openKbd();
   });
   field.addEventListener("pointerdown", function (e) {
-    if (e.target.closest("#clearAmt") || e.target.closest("#curBtn")) return;
+    if (e.target.closest("#clearAmt") || e.target.closest("#curBtn") || e.target.closest("#labelBtn")) return;
     clearTimeout(kbd.pasteT);
     kbd.pasteDone = false;
     kbd.pasteT = setTimeout(function () { kbd.pasteDone = true; pasteFromClipboard(); }, KBD_PASTE_HOLD_MS);
@@ -169,7 +169,7 @@ function pasteFromClipboard() {
 
   // физическая клавиатура: пока открыта форма и фокус не в другом поле (язык, даты)
   document.addEventListener("keydown", function (e) {
-    if (el("view-add").classList.contains("hidden") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (el("view-add").classList.contains("hidden") || lbl.open || e.metaKey || e.ctrlKey || e.altKey) return;
     var tg = e.target, tag = tg && tg.tagName;
     if (tag === "INPUT" && tg.type !== "checkbox" || tag === "SELECT" || tag === "TEXTAREA") return;
     var k = e.key;
@@ -183,7 +183,7 @@ function pasteFromClipboard() {
   });
   // вставка с компьютера (⌘V / Ctrl+V), пока открыта форма
   document.addEventListener("paste", function (e) {
-    if (el("view-add").classList.contains("hidden")) return;
+    if (el("view-add").classList.contains("hidden") || lbl.open) return;
     var tg = e.target, tag = tg && tg.tagName;
     if (tag === "INPUT" && tg.type !== "checkbox" || tag === "TEXTAREA") return;
     var s = (e.clipboardData || window.clipboardData).getData("text") || "";

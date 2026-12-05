@@ -43,6 +43,14 @@ var I18N = {
   "edit.whenAria": { ru: "Дата и время операции", en: "Transaction date and time", de: "Datum und Uhrzeit der Buchung", sr: "Datum i vreme transakcije", es: "Fecha y hora del movimiento" },
 
   "form.signAria": { ru: "Сменить знак", en: "Change sign", de: "Vorzeichen ändern", sr: "Promeni znak", es: "Cambiar signo" },
+  "lbl.aria": { ru: "Метка", en: "Label", de: "Markierung", sr: "Oznaka", es: "Etiqueta" },
+  "lbl.ariaSet": { ru: "Метка: {name}", en: "Label: {name}", de: "Markierung: {name}", sr: "Oznaka: {name}", es: "Etiqueta: {name}" },
+  "lbl.title": { ru: "Метка", en: "Label", de: "Markierung", sr: "Oznaka", es: "Etiqueta" },
+  "lbl.placeholder": { ru: "Название или событие", en: "Name or event", de: "Name oder Ereignis", sr: "Naziv ili događaj", es: "Nombre o evento" },
+  "lbl.recent": { ru: "Недавние", en: "Recent", de: "Zuletzt", sr: "Nedavne", es: "Recientes" },
+  "lbl.remove": { ru: "Убрать метку", en: "Remove label", de: "Markierung entfernen", sr: "Ukloni oznaku", es: "Quitar etiqueta" },
+  "lbl.count": { ru: "{n} опер.", en: "{n} ops", de: "{n} Buch.", sr: "{n} trans.", es: "{n} oper." },
+  "stats.labels": { ru: "Метки", en: "Labels", de: "Markierungen", sr: "Oznake", es: "Etiquetas" },
   "kbd.done": { ru: "Готово", en: "Done", de: "Fertig", sr: "Gotovo", es: "Listo" },
   "kbd.del": { ru: "Стереть", en: "Delete", de: "Löschen", sr: "Obriši", es: "Borrar" },
   "kbd.dec": { ru: "Запятая", en: "Decimal point", de: "Komma", sr: "Zarez", es: "Coma decimal" },
@@ -226,4 +234,5 @@ function applyStaticI18n() {
   document.title = t("app.title");
   [].forEach.call(document.querySelectorAll("[data-i18n]"), function (n) { n.textContent = t(n.getAttribute("data-i18n")); });
   [].forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (n) { n.setAttribute("aria-label", t(n.getAttribute("data-i18n-aria"))); });
+  [].forEach.call(document.querySelectorAll("[data-i18n-ph]"), function (n) { n.setAttribute("placeholder", t(n.getAttribute("data-i18n-ph"))); });
 }

@@ -134,12 +134,14 @@ function fillForm(d) {
   if (d.currencyId) state.wantCurrency = d.currencyId; // если валют ещё нет — выберем, когда загрузятся
   if (state.currencies.indexOf(d.currencyId) > -1) setCurrency(d.currencyId);
   pickCategory(d.categoryId || "");
+  setLabel(d.label || "");
 }
 function resetForm() {
   setSign(-1);
   el("amount").value = "";
   updateClear();
   pickCategory("");
+  setLabel("");
   state.prefill = null;
   state.wantCurrency = "";
   formChanged();
@@ -171,7 +173,10 @@ function readForm() {
   if (!amount) { toast(t("form.enterAmount"), true); openKbd(); return null; }
   if (!state.loaded) { toast(t("form.dictLoading"), true); return null; }
   if (!state.categoryId) { toast(t("form.pickCategory"), true); return null; }
-  return { amount: state.sign * Math.abs(amount), currencyId: el("currency").value, categoryId: state.categoryId };
+  var f = { amount: state.sign * Math.abs(amount), currencyId: el("currency").value, categoryId: state.categoryId };
+  // метка (labels.js): у новой — только если есть; при изменении — всегда, пустая убирает прежнюю
+  if (state.label || state.editing) f.label = state.label;
+  return f;
 }
 
 // изменить или удалить уже записанную операцию можно только со связью (очередь — только для новых)
@@ -266,14 +271,14 @@ function startEdit(i) { startEditOp(state.recent[i], "history"); }
 function startEditOp(r, from) {
   if (!r) return;
   closeKbd();
-  state.savedNew = { amount: el("amount").value, sign: state.sign, categoryId: state.categoryId, currencyId: el("currency").value, prefill: state.prefill, touched: state.touched };
+  state.savedNew = { amount: el("amount").value, sign: state.sign, categoryId: state.categoryId, currencyId: el("currency").value, label: state.label, prefill: state.prefill, touched: state.touched };
   // id — по нему сервер найдёт операцию, даже если строки сдвинулись; категория — для строк без id
   // when — дата и время в виде "yyyy-MM-ddTHH:mm" (белградское время, как в таблице); when0 — как было
   var when0 = r.dayKey ? r.dayKey + "T" + (r.time || "00:00") : "";
   state.editing = { row: r.row, expected: { date: r.date, amount: r.amount, currencyId: r.currencyId, categoryId: r.categoryId, id: r.id || "" },
     when0: when0, when: when0, hasTime: !!r.time, op: r, from: from };
   state.prefill = null;
-  fillForm({ amount: r.amount, currencyId: r.currencyId, categoryId: r.categoryId });
+  fillForm({ amount: r.amount, currencyId: r.currencyId, categoryId: r.categoryId, label: r.label || "" });
   renderEditWhen();
   el("navRow").classList.add("hidden"); // при изменении — только «Сохранить» (и «Удалить»); отмена — системной «назад»
   el("editBar").classList.remove("hidden");
@@ -326,7 +331,7 @@ function showEditLocally(ed, form) {
   var old = i > -1 ? state.recent[i] : ed.op; // в истории может не быть: открыли из списка категории далёкого промежутка
   if (!old) return null;
   var r = Object.assign({}, old, { amount: form.amount, currencyId: form.currencyId, categoryId: form.categoryId,
-    categoryName: categoryName(form.categoryId) || old.categoryName, pending: true });
+    categoryName: categoryName(form.categoryId) || old.categoryName, label: form.label || "", pending: true });
   // сумма в евро: та же валюта — пересчитываем по прежнему курсу, другая — покажет сервер
   r.amountEUR = form.currencyId === old.currencyId && typeof old.amountEUR === "number" && Number(old.amount)
     ? Math.round(old.amountEUR / Number(old.amount) * form.amount * 100) / 100 : "";
@@ -381,13 +386,14 @@ function deleteEdited() {
 function cancelEdit() {
   var from = state.editing && state.editing.from;
   closeKbd();
+  closeLabels();
   state.editing = null;
   el("editBar").classList.add("hidden");
   el("navRow").classList.remove("hidden");
   // возвращаем то, что было на «Вводе» до изменения
   var s = state.savedNew;
   if (s) {
-    setSign(s.sign); el("amount").value = s.amount; updateClear(); setCurrency(s.currencyId); pickCategory(s.categoryId);
+    setSign(s.sign); el("amount").value = s.amount; updateClear(); setCurrency(s.currencyId); pickCategory(s.categoryId); setLabel(s.label || "");
     state.prefill = s.prefill;
     state.touched = s.touched;
     state.savedNew = null;

@@ -285,7 +285,7 @@ function queuedHtml() {
       '<button class="swipe-del">' + esc(t("delete")) + HZ + '</button>' +
       '<div class="card tx"><div class="tx-main">' +
         '<div><span class="amount' + (n > 0 ? " pos" : "") + '">' + esc(fmtNum(n)) + " " + esc(f.currencyId) + '</span></div>' +
-        '<div class="tx-sub">' + esc(categoryName(f.categoryId) || f.categoryId) + (time ? ' · ' + esc(time) : '') + '</div>' +
+        '<div class="tx-sub">' + esc(categoryName(f.categoryId) || f.categoryId) + (time ? ' · ' + esc(time) : '') + labelHtml(f.label) + '</div>' +
         '<div class="tx-sub tx-status">' + status + '</div>' +
       '</div></div></div>';
   }).join("") + '</div>';
@@ -309,7 +309,7 @@ function renderHistory(items) {
       '<div class="tx-main">' +
         '<div><span class="amount' + (n > 0 ? " pos" : "") + '">' + esc(fmtNum(n)) + " " + esc(r.currencyId) + '</span>' +
         (r.amountEUR !== "" && r.currencyId !== "EUR" ? ' <span class="muted">' + esc(fmtNum(r.amountEUR)) + ' EUR</span>' : '') + '</div>' +
-        '<div class="tx-sub">' + esc(name) + (r.time ? ' · ' + esc(r.time) : '') + '</div>' +
+        '<div class="tx-sub">' + esc(name) + (r.time ? ' · ' + esc(r.time) : '') + labelHtml(r.label) + '</div>' +
         (r.pending ? '<div class="tx-sub tx-status"><span class="q sending"><span class="q-spin"></span>' + esc(t("st.saving")) + '</span></div>' : '') +
       // Без невидимого переключателя (HZ) — то есть без виброотклика на касание: в iOS 27 переключатель
       // перехватывает движение пальца, и список не прокручивался, если начать вести пальцем по операции

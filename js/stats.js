@@ -192,9 +192,9 @@ function loadOneStats(key, r, cached, seq) {
 function renderStats(res) {
   stats.shown = res;
   var html = '<div class="card stat-sum"><div><div class="cap">' + esc(t("stats.spent")) +
-    '</div><div class="val">' + esc(fmtEur(res.spent)) + '</div></div>' +
+    '</div><div class="val">' + esc(fmtEur(res.spent)) + '</div>' + statLabeledHtml(res, "spent") + '</div>' +
     '<div><div class="cap">' + esc(t("stats.income")) +
-    '</div><div class="val">' + esc(fmtEur(res.income)) + '</div></div>';
+    '</div><div class="val">' + esc(fmtEur(res.income)) + '</div>' + statLabeledHtml(res, "income") + '</div>';
   // баланс: зелёный — в плюсе, красный — в минусе
   var bal = Math.round(((res.income || 0) - (res.spent || 0)) * 100) / 100;
   html += '<div class="bal"><span class="cap">' + esc(t("stats.balance")) + '</span><span class="val ' + (bal > 0 ? "plus" : bal < 0 ? "minus" : "") + '">' +
@@ -212,7 +212,8 @@ function renderStats(res) {
         '<div class="bar ' + cls + '"><i data-w="' + Math.max(1, Math.round(c[key] / max * 100)) + '"></i></div></div>';
     }).join("") + '</div>';
   }
-  el("statsBody").innerHTML = html + block(t("stats.spentByCat"), "spent", "") + block(t("stats.income"), "income", "inc");
+  // метки — в самом низу (labels.js)
+  el("statsBody").innerHTML = html + block(t("stats.spentByCat"), "spent", "") + block(t("stats.income"), "income", "inc") + statLabelsBlock(res);
   // ширина полосок — из кода: style="…" в HTML запрещён защитой страницы (CSP), а свойство элемента — нет
   [].forEach.call(el("statsBody").querySelectorAll(".bar i[data-w]"), function (b) { b.style.width = b.getAttribute("data-w") + "%"; });
 }
@@ -269,6 +270,7 @@ function showTab(name, back) {
   var h = name === "history", st = name === "settings", c = name === "cat";
   closeCurPanel();
   closeKbd();
+  closeLabels();
   el("view-add").classList.toggle("hidden", h || st || c);
   el("view-history").classList.toggle("hidden", !h);
   el("view-settings").classList.toggle("hidden", !st);
