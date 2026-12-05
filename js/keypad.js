@@ -22,14 +22,15 @@ var kbd = { open: false, holdT: 0, repT: 0, repeated: false, pasteT: 0 };
 function decSep() { return LANG === "en" ? "." : ","; }
 
 // ---------- отрисовка поля суммы ----------
-// знак + число + мигающий курсор (когда клавиатура открыта); пусто — «0» серым
+// знак + число + мигающий курсор (когда клавиатура открыта); пусто — «−0» / «+0» серым (у дохода знак зелёный)
 function renderAmount() {
   var v = el("amount").value, view = el("amtView");
   if (!view) return;
   el("kbdDec").querySelector(".d").textContent = decSep(); // язык страницы могли сменить в «Настройках»
   var shown = String(v).replace(".", decSep());
-  var sign = v || state.sign > 0 ? (state.sign < 0 ? "−" : "+") : "";
-  view.innerHTML = (sign ? '<span class="amt-sign">' + sign + "</span>" : "") +
+  // знак виден всегда, и у пустого «0»: сразу понятно, расход сейчас записывается или доход
+  var sign = state.sign < 0 ? "−" : "+";
+  view.innerHTML = '<span class="amt-sign' + (v ? "" : " ph") + '">' + sign + "</span>" +
     (v ? '<span class="amt-num">' + esc(shown) + "</span>" : "") +
     (kbd.open ? '<span class="amt-caret" aria-hidden="true"></span>' : "") +
     (v ? "" : '<span class="amt-ph">0</span>');
