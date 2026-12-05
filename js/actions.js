@@ -21,6 +21,7 @@ var ACTIONS = {
   labelsDone: function () { labelsDone(); },
   closeLabels: function () { closeLabels(); },
   openLabelOps: function (a) { openLabelOps(a); },
+  renameLabelStart: function () { renameLabelStart(); },
   clearAmount: function () { clearAmount(); },
   toggleCurPanel: function () { toggleCurPanel(); },
   pickCurrency: function (a) { pickCurrency(Number(a)); },

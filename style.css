@@ -414,3 +414,9 @@ html[data-theme="dark"] { --lbl:#a78bfa; --lbl-soft:#2a2340; }
 .lbl-opt .chk { width:20px; text-align:center; color:var(--lbl); font-weight:700; }
 .lbl-opt .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lbl-opt .cnt { color:var(--muted); font-size:13px; }
+/* карандаш в шапке операций метки — переименовать метку у всех операций */
+.lbl-ttl .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lbl-rename { position:relative; flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-10px 0 -10px -6px; border:0; background:transparent; color:var(--muted); padding:0; }
+.lbl-rename svg { width:18px; height:18px; }
+/* шторка в режиме переименования: идёт запрос — «Готово» приглушено */
+.lbl-panel.busy .lbl-done { opacity:.4; pointer-events:none; }

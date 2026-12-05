@@ -12,7 +12,8 @@ var API = {
   apiAddMany: function (forms) { return { fn: "addMany", forms: forms }; },
   apiUpdateTransaction: function (row, expected, form) { return { fn: "update", row: row, expected: expected, form: form }; },
   apiDeleteTransaction: function (row, expected) { return { fn: "delete", row: row, expected: expected }; },
-  apiDeleteById: function (id) { return { fn: "deleteById", id: id }; }
+  apiDeleteById: function (id) { return { fn: "deleteById", id: id }; },
+  apiRenameLabel: function (from, to) { return { fn: "renameLabel", from: from, to: to }; }
 };
 
 function isApiUrl(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(u || "")); }

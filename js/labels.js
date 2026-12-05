@@ -47,19 +47,27 @@ function recentLabels() {
   (state.labels || []).forEach(function (x) { add(x.label); });
   return out;
 }
-function openLabels() {
+// mode "rename" — та же шторка для переименования метки у всех её операций (экран операций метки):
+// в поле — текущее название, списка нет, «Готово» переименовывает на сервере
+function openLabels(mode) {
   if (lbl.open) return;
   closeKbd();
   closeCurPanel();
   lbl.open = true;
+  lbl.mode = mode === "rename" ? "rename" : "";
+  lbl.busy = false;
   el("lblPanel").classList.remove("nopress");
-  el("lblInput").value = "";
+  el("lblPanel").classList.toggle("rename", !!lbl.mode);
+  el("lblTitle").textContent = t(lbl.mode ? "lbl.renameTitle" : "lbl.title");
+  el("lblInput").value = lbl.mode ? catv.cur.tag : "";
   renderLabelList();
   el("lblSheet").classList.remove("hidden");
   el("lblSheet").setAttribute("aria-hidden", "false");
   fitLabelsSheet();
-  // недавних нет — сразу печатать новую; есть — сначала список, клавиатура по касанию поля
-  if (!recentLabels().length) setTimeout(function () { el("lblInput").focus(); }, 50);
+  // переименование — сразу печатать (фокус в том же касании, иначе iOS не покажет клавиатуру);
+  // выбор: недавних нет — тоже сразу печатать новую, есть — сначала список, клавиатура по касанию поля
+  if (lbl.mode) { el("lblInput").focus(); el("lblInput").select(); }
+  else if (!recentLabels().length) setTimeout(function () { el("lblInput").focus(); }, 50);
 }
 // Шторка — над клавиатурой. iOS не уменьшает страницу под клавиатуру, а сдвигает видимую её часть
 // (visualViewport); шторка, прижатая к низу страницы, оказывалась под клавиатурой, как только список
@@ -102,6 +110,7 @@ function closeLabels() {
 }
 // список: недавние (с подходящими к набранному), текущая метка — с галочкой
 function renderLabelList() {
+  if (lbl.mode) { el("lblRecentCap").classList.add("hidden"); el("lblList").innerHTML = ""; return; }
   var q = cleanLabel(el("lblInput").value).toLowerCase();
   var cur = state.label.toLowerCase();
   // текущая метка — всегда первой (её снимают повторным касанием), даже если её нет среди недавних
@@ -125,6 +134,7 @@ function pickLabel(name) {
 }
 // «Готово» и Enter: набранное — новая метка; ничего не набрано — оставить как было
 function labelsDone() {
+  if (lbl.mode) { renameLabelDone(); return; }
   var v = cleanLabel(el("lblInput").value);
   if (v) { setLabel(v); formChanged(true); }
   closeLabels();
@@ -212,6 +222,15 @@ function statLabelsBlock(res) {
       '<span class="amt">' + parts.join(" · ") + '</span></div></div>';
   }).join("") + '</div>';
 }
+// шапка экрана операций метки: бирка, название и карандаш (переименовать метку у всех операций)
+function labelOpsHead() {
+  var c = catv.cur;
+  el("catHead").innerHTML = '<div class="ttl lbl-ttl">' + TAG_SVG + '<span class="nm">' + esc(c.tag) + '</span>' +
+    '<button class="lbl-rename" data-act="renameLabelStart" aria-label="' + esc(t("lbl.rename")) + '">' + ICON_PENCIL + HZ + '</button></div>' +
+    '<div class="sub">' + esc(c.label) + ' · ' + esc(c.sums) + '</div>';
+}
+var ICON_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
 // касание метки в статистике — её операции за промежуток (тот же экран, что у категории, catops.js)
 function openLabelOps(i) {
   var res = stats.shown, r = stats.range;
@@ -226,10 +245,40 @@ function openLabelOps(i) {
   var sums = [];
   if (x.spent > 0) sums.push(fmtEur(x.spent));
   if (x.income > 0) sums.push("+" + fmtEur(x.income));
-  el("catHead").innerHTML = '<div class="ttl lbl-ttl">' + TAG_SVG + esc(x.label) + '</div>' +
-    '<div class="sub">' + esc(catv.cur.label) + ' · ' + esc(sums.join(" · ")) + '</div>';
+  catv.cur.sums = sums.join(" · ");
+  labelOpsHead();
   el("catList").innerHTML = "";
   catv.items = []; catv.st = ""; catv.over = {};
   navTo("cat");
   loadCatOps();
+}
+
+// ---------- переименование метки у всех операций ----------
+// Карандаш в шапке экрана операций метки (из «Статистики») — шторка с названием; «Готово» — сервер меняет
+// метку во всех строках таблицы (renameLabel), страница — у себя: в операциях, недавних метках, форме и статистике.
+function renameLabelStart() { if (catv.cur && catv.cur.tag) openLabels("rename"); }
+function renameLabelDone() {
+  var from = catv.cur && catv.cur.tag, to = cleanLabel(el("lblInput").value);
+  if (lbl.busy) return;
+  if (!from || !to || to === from) { closeLabels(); return; }
+  lbl.busy = true;
+  el("lblPanel").classList.add("busy");
+  call("apiRenameLabel", [from, to], function (res) {
+    lbl.busy = false;
+    el("lblPanel").classList.remove("busy");
+    var k = from.toLowerCase();
+    function fix(x) { if (x && cleanLabel(x.label).toLowerCase() === k) x.label = to; }
+    (state.recent || []).forEach(fix);
+    (state.labels || []).forEach(fix);
+    (catv.items || []).forEach(fix);
+    if (state.label.toLowerCase() === k) setLabel(to);
+    if (catv.cur && catv.cur.tag === from) { catv.cur.tag = to; labelOpsHead(); drawCat(); }
+    closeLabels();
+    toast(t("lbl.renamed", { n: (res && res.count) || 0 }));
+    refreshStatsAll(); // суммы по меткам в статистике — с новым названием
+  }, function (msg) {
+    lbl.busy = false;
+    el("lblPanel").classList.remove("busy");
+    toast(msg, true);
+  });
 }
