@@ -105,7 +105,8 @@ function statLabeledHtml(res, key) {
   var s = Math.round(labeledSum(res, key) * 100) / 100;
   return s > 0 ? '<div class="lbl-part">' + TAG_SVG + esc(fmtEur(s)) + '</div>' : "";
 }
-// блок в самом низу статистики: метки промежутка с суммами (траты; доходы — зелёным «+»)
+// блок в самом низу статистики: метки промежутка с суммами (траты; доходы — зелёным «+»).
+// Бирки в строках нет: блок и так называется «Метки»
 function statLabelsBlock(res) {
   var list = (res.labels || []).filter(function (x) { return x.spent > 0 || x.income > 0; })
     .sort(function (a, b) { return (b.spent + b.income) - (a.spent + a.income); });
@@ -114,7 +115,7 @@ function statLabelsBlock(res) {
     var parts = [];
     if (x.spent > 0) parts.push(esc(fmtEur(x.spent)));
     if (x.income > 0) parts.push('<span class="plus">+' + esc(fmtEur(x.income)) + '</span>');
-    return '<div class="catrow lblrow tap" data-act="openLabelOps" data-arg="' + i + '"><div class="top"><span class="nm">' + TAG_SVG + esc(x.label) + '</span>' +
+    return '<div class="catrow lblrow tap" data-act="openLabelOps" data-arg="' + i + '"><div class="top"><span class="nm">' + esc(x.label) + '</span>' +
       '<span class="amt">' + parts.join(" · ") + '</span></div></div>';
   }).join("") + '</div>';
 }

@@ -384,8 +384,7 @@ html[data-theme="dark"] { --lbl:#a78bfa; --lbl-soft:#2a2340; }
 /* статистика: под суммой — бирка и сколько из неё по меткам; блок меток внизу */
 .lbl-part { display:flex; align-items:center; gap:4px; margin-top:4px; color:var(--lbl); font-size:13px; font-weight:600; white-space:nowrap; }
 .lbl-part .tag-ico { width:13px; height:13px; }
-.lblrow .nm { display:flex; align-items:center; gap:6px; }
-.lblrow .tag-ico, .lbl-ttl .tag-ico { width:15px; height:15px; color:var(--lbl); }
+.lbl-ttl .tag-ico { color:var(--lbl); }
 .lbl-ttl { display:flex; align-items:center; gap:8px; }
 .lbl-ttl .tag-ico { width:20px; height:20px; }
 .lblrow .plus { color:var(--ok); }
