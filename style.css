@@ -241,7 +241,10 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .stat-sum .val { font-size:22px; font-weight:700; margin-top:3px; white-space:nowrap; }
 .sect { color:var(--muted); font-size:13px; font-weight:600; margin:20px 4px 8px; }
 .catrow { padding:9px 2px; }
-.catrow + .catrow { border-top:1px solid var(--line); }
+/* разделитель — отдельной линией, а не рамкой: у строк, на которые можно нажать, скруглённые углы (подсветка
+   при нажатии), и рамка по ним загибалась на концах */
+.catrow { position:relative; }
+.catrow + .catrow::before { content:""; position:absolute; left:0; right:0; top:0; height:1px; background:var(--line); pointer-events:none; }
 .catrow .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:15px; }
 .catrow .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .catrow .amt { font-weight:600; white-space:nowrap; }
