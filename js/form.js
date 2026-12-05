@@ -284,6 +284,7 @@ function startEditOp(r, from) {
   el("editBar").classList.remove("hidden");
   renderOpUi(); // при изменении операции — её магазин (если известен), без «Пропустить» и номера в очереди
   if (from === "cat") catv.listScroll = el("scroller").scrollTop; // вернёмся на то же место списка
+  else state.editing.listScroll = el("scroller").scrollTop; // и в «Операциях» — тоже на то же место
   el("view-history").classList.add("hidden");
   el("view-cat").classList.add("hidden");
   el("view-add").classList.remove("hidden");
@@ -384,7 +385,7 @@ function deleteEdited() {
 }
 
 function cancelEdit() {
-  var from = state.editing && state.editing.from;
+  var from = state.editing && state.editing.from, y = state.editing && state.editing.listScroll || 0;
   closeKbd();
   closeLabels();
   state.editing = null;
@@ -402,4 +403,7 @@ function cancelEdit() {
   navDropEdit(); // вышли не через «назад» — убираем запись Изменения из истории браузера
   if (from === "cat") { showTab("cat"); catResume(); el("scroller").scrollTop = catv.listScroll || 0; return; }
   showTab("history");
+  // «Операции» — на то место, где их оставили (после сохранения или удаления список перерисуется, но длина
+  // почти та же); на «Статистике» — сверху, как и раньше
+  if (stats.pane !== "stats") el("scroller").scrollTop = y;
 }
