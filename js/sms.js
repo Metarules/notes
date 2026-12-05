@@ -123,7 +123,8 @@ function showOp(text) {
 // магазин — мелко под суммой; во время разбора — «Позже» (у отложенной — «Удалить») рядом с «Сохранить»; сколько осталось — число на значке
 // (уменьшилось — цифра въезжает снизу, значок слегка подпрыгивает: видно, что шаг сделан).
 function renderOpUi() {
-  var m = !state.editing && state.prefill && state.prefill.merchant || "";
+  // магазин в поле суммы: у новой — из SMS; при изменении — из самой операции (если он известен)
+  var m = state.editing ? (state.editing.op && state.editing.op.merchant || "") : (state.prefill && state.prefill.merchant || "");
   el("opSource").textContent = m;
   el("amountField").classList.toggle("has-src", !!m);
   var skip = el("skipBtn"), drop = state.opMode && dropNow(state.opText);

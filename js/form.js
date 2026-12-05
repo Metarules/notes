@@ -282,7 +282,7 @@ function startEditOp(r, from) {
   renderEditWhen();
   el("navRow").classList.add("hidden"); // при изменении — только «Сохранить» (и «Удалить»); отмена — системной «назад»
   el("editBar").classList.remove("hidden");
-  renderOpUi(); // при изменении операции ни магазина, ни «Пропустить», ни номера в очереди
+  renderOpUi(); // при изменении операции — её магазин (если известен), без «Пропустить» и номера в очереди
   if (from === "cat") catv.listScroll = el("scroller").scrollTop; // вернёмся на то же место списка
   el("view-history").classList.add("hidden");
   el("view-cat").classList.add("hidden");
