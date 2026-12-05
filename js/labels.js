@@ -75,6 +75,21 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", fitLabelsSheet);
   window.visualViewport.addEventListener("scroll", fitLabelsSheet);
 }
+// Когда клавиатура выезжает, iOS прокручивает всю страницу, чтобы поле ввода было видно, а спрятав клавиатуру
+// (Done), назад не возвращает: форма оставалась уехавшей вверх. Страница сама никогда не прокручивается
+// (прокручивается .scroller), поэтому, как только ни одно поле не в фокусе, возвращаем её на место.
+document.addEventListener("focusout", function () {
+  setTimeout(function () {
+    var a = document.activeElement, tag = a && a.tagName;
+    if (tag === "INPUT" && a.type !== "checkbox" || tag === "TEXTAREA" || tag === "SELECT") return; // фокус перешёл в другое поле
+    if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+    fitLabelsSheet();
+  }, 120);
+});
 function closeLabels() {
   if (!lbl.open) return;
   lbl.open = false;
