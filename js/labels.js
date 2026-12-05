@@ -29,17 +29,21 @@ function setLabel(s) {
 // ---------- шторка ----------
 var lbl = { open: false };
 // недавние метки: из операций, что уже на телефоне (новые сверху), потом — список сервера
+// число операций — из списка сервера (он считает по последним строкам таблицы); метки, которой там ещё нет
+// (только что поставленной), — по операциям на телефоне
 function recentLabels() {
-  var seen = {}, out = [];
-  function add(name, count) {
+  var counts = {}, local = {}, seen = {}, out = [];
+  (state.labels || []).forEach(function (x) { var k = cleanLabel(x.label).toLowerCase(); if (k) counts[k] = Number(x.count) || 0; });
+  (state.recent || []).forEach(function (x) { var k = cleanLabel(x.label).toLowerCase(); if (k) local[k] = (local[k] || 0) + 1; });
+  function add(name) {
     name = cleanLabel(name);
     var k = name.toLowerCase();
     if (!name || seen[k]) return;
     seen[k] = 1;
-    out.push({ label: name, count: count || 0 });
+    out.push({ label: name, count: counts[k] || local[k] || 0 });
   }
   (state.recent || []).forEach(function (x) { add(x.label); });
-  (state.labels || []).forEach(function (x) { add(x.label, x.count); });
+  (state.labels || []).forEach(function (x) { add(x.label); });
   return out;
 }
 function openLabels() {
@@ -57,6 +61,7 @@ function openLabels() {
 function closeLabels() {
   if (!lbl.open) return;
   lbl.open = false;
+  el("lblPanel").style.transform = "";
   el("lblInput").blur();
   el("lblSheet").classList.add("hidden");
   el("lblSheet").setAttribute("aria-hidden", "true");
@@ -88,6 +93,45 @@ el("lblInput").addEventListener("input", renderLabelList);
 el("lblInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); labelsDone(); } });
 // касание затемнения — закрыть без изменений
 el("lblShade").addEventListener("click", closeLabels);
+
+// смахивание шторки вниз — закрыть без изменений, как системные шторки iOS. Тянуть можно за любое место,
+// пока список прокручен до верха; отпустили ниже LBL_SWIPE_CLOSE_PX или быстрым движением — закрываем,
+// иначе шторка возвращается на место
+var LBL_SWIPE_CLOSE_PX = 90;    // насколько стянуть вниз, чтобы закрылась
+var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения вниз, пикс./мс
+(function () {
+  var panel = el("lblPanel"), y0 = 0, t0 = 0, dy = 0, drag = false, maybe = false;
+  panel.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) return;
+    y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0;
+    maybe = panel.scrollTop <= 0;
+    drag = false;
+  }, { passive: true });
+  panel.addEventListener("touchmove", function (e) {
+    if (!maybe) return;
+    dy = e.touches[0].clientY - y0;
+    if (!drag) {
+      if (dy < 6) { if (dy < -6) maybe = false; return; } // вверх — обычная прокрутка списка
+      drag = true;
+      panel.classList.add("dragging");
+      if (document.activeElement === el("lblInput")) el("lblInput").blur(); // клавиатура не мешает тянуть
+    }
+    e.preventDefault();
+    panel.style.transform = "translateY(" + Math.max(0, dy) + "px)";
+  }, { passive: false });
+  function end() {
+    if (!drag) { maybe = false; return; }
+    drag = maybe = false;
+    panel.classList.remove("dragging");
+    var v = dy / Math.max(1, Date.now() - t0);
+    if (dy > LBL_SWIPE_CLOSE_PX || v > LBL_SWIPE_FLICK) {
+      panel.style.transform = "translateY(100%)";
+      setTimeout(closeLabels, 200);
+    } else panel.style.transform = "";
+  }
+  panel.addEventListener("touchend", end);
+  panel.addEventListener("touchcancel", end);
+})();
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lbl.open) closeLabels(); });
 
 // ---------- метка в списках операций ----------
