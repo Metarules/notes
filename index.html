@@ -20,8 +20,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <title>Бюджет</title>
   <!-- тема — до отрисовки страницы, чтобы не мигала светлая; отдельным файлом: встроенные скрипты запрещены (CSP) -->
-  <script src="js/theme-init.js?v=116"></script>
-  <link rel="stylesheet" href="style.css?v=116">
+  <script src="js/theme-init.js?v=117"></script>
+  <link rel="stylesheet" href="style.css?v=117">
 </head>
 <body>
   <div id="loader" class="loader">
@@ -45,8 +45,11 @@
     <section id="view-add">
       <div class="card">
         <div id="amountField" class="amount-field">
-          <button id="signBtn" class="sign" data-act="toggleSign" aria-label="Сменить знак" data-i18n-aria="form.signAria">−</button>
-          <input id="amount" inputmode="decimal" placeholder="0" autocomplete="off">
+          <!-- сумма: своя клавиатура (keypad.js) вместо системной — у системной цифровой нет минуса.
+               Значение — в скрытом поле #amount (как раньше), на экране — знак, число и курсор в #amtView;
+               знак меняет «+/−» над клавиатурой. Долгое нажатие на поле — вставить из буфера -->
+          <input id="amount" type="hidden">
+          <div id="amtView" class="amt-view" role="textbox" aria-readonly="true"></div>
           <!-- откуда трата: магазин из сообщения банка, мелко под суммой (sms.js, renderOpUi) -->
           <span id="opSource" class="src" aria-live="polite"></span>
           <button id="clearAmt" class="clear hidden" data-act="clearAmount" aria-label="Стереть сумму" data-i18n-aria="form.clearAria">✕</button>
@@ -147,24 +150,51 @@
   </div>
   </div></div>
 
+  <!-- своя цифровая клавиатура (keypad.js): поверх формы снизу, нарисована как системная iOS;
+       над «2» в полосе — «+/−», как в клавиатуре шортката; ✓ — спрятать -->
+  <div id="kbd" class="kbd" aria-hidden="true">
+    <div class="kbd-bar">
+      <span></span>
+      <button id="kbdSign" class="kbd-sign" data-act="kbdSign" aria-label="Сменить знак" data-i18n-aria="form.signAria">+/−</button>
+      <button class="kbd-done" data-act="kbdDone" aria-label="Готово" data-i18n-aria="kbd.done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
+    </div>
+    <div class="kbd-pad">
+      <div class="kbd-keys">
+        <button class="kk" data-act="kbdKey" data-arg="1"><span class="d">1</span><span class="l"></span></button>
+        <button class="kk" data-act="kbdKey" data-arg="2"><span class="d">2</span><span class="l">ABC</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="3"><span class="d">3</span><span class="l">DEF</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="4"><span class="d">4</span><span class="l">GHI</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="5"><span class="d">5</span><span class="l">JKL</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="6"><span class="d">6</span><span class="l">MNO</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="7"><span class="d">7</span><span class="l">PQRS</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="8"><span class="d">8</span><span class="l">TUV</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="9"><span class="d">9</span><span class="l">WXYZ</span></button>
+        <button id="kbdDec" class="kk fn" data-act="kbdKey" data-arg="." aria-label="Запятая" data-i18n-aria="kbd.dec"><span class="d">,</span></button>
+        <button class="kk zero" data-act="kbdKey" data-arg="0"><span class="d">0</span></button>
+        <button id="kbdDel" class="kk fn" data-act="kbdDel" aria-label="Стереть" data-i18n-aria="kbd.del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg></button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <!-- скрипты страницы: обычные (не модули), по порядку — app.js с запуском последним.
        ?v= — номер релиза страницы: после обновления телефон не возьмёт старый файл из кэша -->
-  <script src="js/i18n.js?v=116"></script>
-  <script src="js/core.js?v=116"></script>
-  <script src="js/sounds.js?v=116"></script>
-  <script src="js/api.js?v=116"></script>
-  <script src="js/parse.js?v=116"></script>
-  <script src="js/sms.js?v=116"></script>
-  <script src="js/theme.js?v=116"></script>
-  <script src="js/stats.js?v=116"></script>
-  <script src="js/layout.js?v=116"></script>
-  <script src="js/queue.js?v=116"></script>
-  <script src="js/form.js?v=116"></script>
-  <script src="js/history.js?v=116"></script>
-  <script src="js/catops.js?v=116"></script>
-  <script src="js/actions.js?v=116"></script>
-  <script src="js/app.js?v=116"></script>
+  <script src="js/i18n.js?v=117"></script>
+  <script src="js/core.js?v=117"></script>
+  <script src="js/sounds.js?v=117"></script>
+  <script src="js/api.js?v=117"></script>
+  <script src="js/parse.js?v=117"></script>
+  <script src="js/sms.js?v=117"></script>
+  <script src="js/theme.js?v=117"></script>
+  <script src="js/stats.js?v=117"></script>
+  <script src="js/layout.js?v=117"></script>
+  <script src="js/queue.js?v=117"></script>
+  <script src="js/form.js?v=117"></script>
+  <script src="js/keypad.js?v=117"></script>
+  <script src="js/history.js?v=117"></script>
+  <script src="js/catops.js?v=117"></script>
+  <script src="js/actions.js?v=117"></script>
+  <script src="js/app.js?v=117"></script>
 </body>
 </html>

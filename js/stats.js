@@ -268,6 +268,7 @@ function showTab(name, back) {
   if (state.editing && name === "add") return;
   var h = name === "history", st = name === "settings", c = name === "cat";
   closeCurPanel();
+  closeKbd();
   el("view-add").classList.toggle("hidden", h || st || c);
   el("view-history").classList.toggle("hidden", !h);
   el("view-settings").classList.toggle("hidden", !st);

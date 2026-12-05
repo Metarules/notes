@@ -43,6 +43,9 @@ var I18N = {
   "edit.whenAria": { ru: "Дата и время операции", en: "Transaction date and time", de: "Datum und Uhrzeit der Buchung", sr: "Datum i vreme transakcije", es: "Fecha y hora del movimiento" },
 
   "form.signAria": { ru: "Сменить знак", en: "Change sign", de: "Vorzeichen ändern", sr: "Promeni znak", es: "Cambiar signo" },
+  "kbd.done": { ru: "Готово", en: "Done", de: "Fertig", sr: "Gotovo", es: "Listo" },
+  "kbd.del": { ru: "Стереть", en: "Delete", de: "Löschen", sr: "Obriši", es: "Borrar" },
+  "kbd.dec": { ru: "Запятая", en: "Decimal point", de: "Komma", sr: "Zarez", es: "Coma decimal" },
   "form.clearAria": { ru: "Стереть сумму", en: "Clear amount", de: "Betrag löschen", sr: "Obriši iznos", es: "Borrar importe" },
   "form.curAria": { ru: "Валюта", en: "Currency", de: "Währung", sr: "Valuta", es: "Moneda" },
   "form.curPanelAria": { ru: "Выбор валюты", en: "Choose currency", de: "Währung wählen", sr: "Izbor valute", es: "Elegir moneda" },

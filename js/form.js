@@ -1,10 +1,12 @@
 // Форма ввода: знак, категории, выбор валюты, сохранение, изменение операции.
 
 // ---------- знак ----------
+// знак суммы: меняется клавишей «+/−» над своей клавиатурой (keypad.js); на экране — перед числом
 function setSign(s) {
   state.sign = s;
-  el("signBtn").textContent = s < 0 ? "−" : "+";
   el("amountField").classList.toggle("pos", s > 0);
+  renderAmount();
+  renderKbdSign();
 }
 function toggleSign() { setSign(-state.sign); formChanged(true); }
 
@@ -35,7 +37,7 @@ function renderCategories() {
   scheduleFit();
 }
 function pickCategory(id) { state.categoryId = id; renderCategories(); }
-function userPickCategory(i) { var c = state.categories[i]; if (!c) return; haptic(1); pickCategory(c.categoryId); formChanged(true); }
+function userPickCategory(i) { var c = state.categories[i]; if (!c) return; haptic(1); closeKbd(); pickCategory(c.categoryId); formChanged(true); }
 // id категорий сравниваем как текст: из разных мест (таблица, магазины) он может прийти числом или строкой
 function sameId(a, b) { return String(a == null ? "" : a) === String(b == null ? "" : b) && a !== "" && a != null; }
 // Название категории на языке страницы: перевод из столбца en/de/sr/es листа Categories, а нет его — основное.
@@ -151,35 +153,22 @@ function clearUrl() {
   navOwn();
 }
 
-// крестик в поле суммы: стирает только сумму
-function updateClear() { el("clearAmt").classList.toggle("hidden", !el("amount").value); updateSaveBtn(); }
+// крестик в поле суммы: стирает только сумму и открывает клавиатуру
+function updateClear() { el("clearAmt").classList.toggle("hidden", !el("amount").value); renderAmount(); updateSaveBtn(); }
 function clearAmount() {
   el("amount").value = "";
   updateClear();
   formChanged(true);
-  el("amount").focus();
+  openKbd();
 }
-el("amount").addEventListener("input", function () { updateClear(); formChanged(true); });
 el("currency").addEventListener("change", function () { state.wantCurrency = ""; formChanged(true); });
 
-// вставка текста банка в поле суммы — разбираем прямо на странице и заполняем форму
-el("amount").addEventListener("paste", function (e) {
-  if (state.editing) return;
-  var text = (e.clipboardData || window.clipboardData).getData("text") || "";
-  if (/^\s*[-+]?[\d\s.,]+\s*$/.test(text)) return; // обычное число — вставляем как есть
-  e.preventDefault();
-  var r = parseBankText(text);
-  if (!r) { toast(state.loaded ? t("form.pasteNoAmount") : t("form.dictLoading"), false, TOAST_LONG_MS); return; }
-  fillForm({ amount: r.amount, currencyId: r.currencyId, categoryId: merchantCategory(r.merchant) });
-  state.prefill = { merchant: r.merchant || "", fromClip: true, text: text }; // вставили из буфера — после сохранения очистим его
-  renderOpUi();
-  state.touched = true;
-});
+// вставка текста банка (долгое нажатие на поле суммы или ⌘V) — keypad.js, pasteAmountText
 
 function readForm() {
   var amount = amountValue();
   // не хватает данных — тройной тик (проверка на телефоне, сразу по нажатию «Сохранить»)
-  if (!amount) { toast(t("form.enterAmount"), true); el("amount").focus(); return null; }
+  if (!amount) { toast(t("form.enterAmount"), true); openKbd(); return null; }
   if (!state.loaded) { toast(t("form.dictLoading"), true); return null; }
   if (!state.categoryId) { toast(t("form.pickCategory"), true); return null; }
   return { amount: state.sign * Math.abs(amount), currencyId: el("currency").value, categoryId: state.categoryId };
@@ -276,6 +265,7 @@ function startEdit(i) { startEditOp(state.recent[i], "history"); }
 // r — операция; from — откуда открыли и куда вернуться: "history" (Операции) или "cat" (операции категории, catops.js)
 function startEditOp(r, from) {
   if (!r) return;
+  closeKbd();
   state.savedNew = { amount: el("amount").value, sign: state.sign, categoryId: state.categoryId, currencyId: el("currency").value, prefill: state.prefill, touched: state.touched };
   // id — по нему сервер найдёт операцию, даже если строки сдвинулись; категория — для строк без id
   // when — дата и время в виде "yyyy-MM-ddTHH:mm" (белградское время, как в таблице); when0 — как было
@@ -390,6 +380,7 @@ function deleteEdited() {
 
 function cancelEdit() {
   var from = state.editing && state.editing.from;
+  closeKbd();
   state.editing = null;
   el("editBar").classList.add("hidden");
   el("navRow").classList.remove("hidden");
