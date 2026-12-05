@@ -57,12 +57,29 @@ function openLabels() {
   renderLabelList();
   el("lblSheet").classList.remove("hidden");
   el("lblSheet").setAttribute("aria-hidden", "false");
+  fitLabelsSheet();
   // недавних нет — сразу печатать новую; есть — сначала список, клавиатура по касанию поля
   if (!recentLabels().length) setTimeout(function () { el("lblInput").focus(); }, 50);
+}
+// Шторка — над клавиатурой. iOS не уменьшает страницу под клавиатуру, а сдвигает видимую её часть
+// (visualViewport); шторка, прижатая к низу страницы, оказывалась под клавиатурой, как только список
+// при наборе становился короче. Поэтому слой шторки занимает ровно видимую часть экрана над клавиатурой.
+function fitLabelsSheet() {
+  var vv = window.visualViewport, sh = el("lblSheet");
+  if (!lbl.open || !vv) return;
+  sh.style.top = vv.offsetTop + "px";
+  sh.style.height = vv.height + "px";
+  sh.style.bottom = "auto";
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", fitLabelsSheet);
+  window.visualViewport.addEventListener("scroll", fitLabelsSheet);
 }
 function closeLabels() {
   if (!lbl.open) return;
   lbl.open = false;
+  var sh = el("lblSheet");
+  sh.style.top = sh.style.height = sh.style.bottom = "";
   el("lblPanel").style.transform = "";
   el("lblInput").blur();
   el("lblSheet").classList.add("hidden");
@@ -98,7 +115,8 @@ function labelsDone() {
   closeLabels();
 }
 
-el("lblInput").addEventListener("input", renderLabelList);
+el("lblInput").addEventListener("input", function () { renderLabelList(); fitLabelsSheet(); });
+el("lblInput").addEventListener("focus", function () { setTimeout(fitLabelsSheet, 50); setTimeout(fitLabelsSheet, 350); }); // клавиатура выезжает с анимацией
 el("lblInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); labelsDone(); } });
 // касание затемнения — закрыть без изменений
 el("lblShade").addEventListener("click", closeLabels);
