@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 132;
+var PAGE_VERSION = 133;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "", label: "", labels: [],
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -136,7 +136,7 @@ function setSaving(on) {
 // Новая операция сохранена — надпись «Сохранить» на мгновение сменяется галочкой и возвращается.
 // Ничего не выезжает и не занимает места: отклик там же, где палец. Без связи — жёлтое уведомление (form.js).
 // savedFlash(false) — погасить сразу (сохранили без связи сразу после предыдущего сохранения)
-var SAVED_FLASH_MS = 700;
+var SAVED_FLASH_MS = 1600; // сколько держится галочка (было 0,7 с — не успевали заметить)
 var TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function savedFlash(on) {
   var f = savedFlash, was = !!f.timer;
