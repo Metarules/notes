@@ -1,7 +1,7 @@
 :root { --bg:#f6f7f9; --card:#fff; --field:#fff; --text:#1d1f23; --muted:#6b7280; --accent:#2563eb; --accent-soft:#e8efff; --line:#e5e7eb; --ok:#16a34a; --danger:#dc2626; --toast:#1d1f23;
-  --toast-text:#fff; --shadow:rgba(0,0,0,.06); --warn:#92400e; --warn-bg:#fef3c7; --illus:#4b5563; color-scheme:light; }
+  --toast-text:#fff; --shadow:rgba(0,0,0,.06); --warn:#92400e; --warn-bg:#fef3c7; color-scheme:light; }
 html[data-theme="dark"] { --bg:#111317; --card:#1b1e24; --field:#23272e; --text:#e8eaed; --muted:#9aa0a6; --accent:#3b82f6; --accent-soft:#1e2a44; --line:#2f343c; --ok:#4ade80;
-  --danger:#f87171; --toast:#e8eaed; --toast-text:#111317; --shadow:rgba(0,0,0,.4); --warn:#fcd34d; --warn-bg:#3a2e12; --illus:#c4c7cc; color-scheme:dark; }
+  --danger:#f87171; --toast:#e8eaed; --toast-text:#111317; --shadow:rgba(0,0,0,.4); --warn:#fcd34d; --warn-bg:#3a2e12; color-scheme:dark; }
 /* значения, которые читает и скрипт (cssNum): высота строки в списке валют, длительность сдвига карточки */
 :root { --cur-row-h:52px; --swipe-ms:250ms; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -29,13 +29,9 @@ body { height:100%; }
 html, .scroller { background-color:var(--bg); background-image:url(img/cats-light.svg?v=57); background-size:150px auto; background-repeat:round repeat; }
 .scroll-bg { min-height:100%; padding-bottom:var(--bleed); }
 html[data-theme="dark"], html[data-theme="dark"] .scroller { background-image:url(img/cats-dark.svg?v=57); }
-/* котики выключены в «Настройках» — нет ни узора, ни мордочек на ошибках */
+/* «Фон: Нет» в «Настройках» — без узора с котиками */
 html[data-cats="off"], html[data-cats="off"] .scroller { background-image:none; }
-html[data-cats="off"] .cat-ill { display:none !important; }
-/* котик на ошибках (catFace в core.js): линии — приглушённые, слеза — цвет кнопок */
-.cat-ill { display:flex; justify-content:center; color:var(--illus); }
-.cat-ill:empty { display:none; }
-.cat-tear { fill:var(--accent); stroke:var(--accent); }
+/* нет доступа — вместо формы только текст */
 .loader.denied #loaderText { font-size:15px; line-height:1.4; max-width:280px; }
 /* переключатель в «Настройках» */
 /* Невидимый системный переключатель внутри кнопки — ради «тика» iOS при касании (core.js, HZ).

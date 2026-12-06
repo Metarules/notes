@@ -129,7 +129,7 @@ function load() {
 
 // форма показывается сразу; чего ещё нет — крутится индикатор, пока данные грузятся фоном
 function boot() {
-  if (!hasAccess()) { noAccess(t("err.openViaShortcut"), "calm"); return; }
+  if (!hasAccess()) { noAccess(t("err.openViaShortcut")); return; }
   el("loader").classList.add("hidden");
   el("app").classList.remove("hidden");
   setSign(-1);
@@ -157,7 +157,7 @@ window.addEventListener("hashchange", function () {
 });
 
 applyTheme();
-applyPattern();
+applyBackground();
 applyHaptics();
 applySounds();
 store("cmp", null); // сравнения со средним больше нет — убираем его старую настройку

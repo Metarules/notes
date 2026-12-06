@@ -100,16 +100,16 @@ function relocalize() {
 
 function toggleTheme() { setTheme(currentTheme() === "dark" ? "light" : "dark"); }
 
-// Котики в оформлении — фон с узором и мордочки на ошибках, всё вместе: включены, пока их не выключили
-// в «Настройках»; выбор — на этом устройстве ("pattern"). Само скрытие — в стилях по атрибуту data-cats
+// Фон экрана — «Котики» (узор) или «Нет»: котики, пока их не выключили в «Настройках»; выбор — на этом устройстве
+// ("pattern": "off" — без фона; ключ прежний, чтобы выбор сохранился). Само скрытие — в стилях по атрибуту data-cats
 // (до отрисовки его ставит theme-init.js).
-function patternOn() { return store("pattern") !== "off"; }
-function applyPattern() {
-  var on = patternOn();
-  document.documentElement.setAttribute("data-cats", on ? "on" : "off");
-  el("patternSwitch").setAttribute("aria-checked", on ? "true" : "false");
+function backgroundChoice() { return store("pattern") === "off" ? "none" : "cats"; }
+function applyBackground() {
+  var v = backgroundChoice();
+  document.documentElement.setAttribute("data-cats", v === "cats" ? "on" : "off");
+  el("bgSelect").value = v;
 }
-function togglePattern() { store("pattern", patternOn() ? "off" : null); applyPattern(); haptic(1); }
+function setBackground() { store("pattern", el("bgSelect").value === "none" ? "off" : null); applyBackground(); haptic(1); }
 // Виброотклик (core.js, haptic): включён, пока его не выключили в «Настройках»; выбор — на этом устройстве ("haptics")
 function applyHaptics() {
   el("hapticsSwitch").setAttribute("aria-checked", hapticsOn() ? "true" : "false");

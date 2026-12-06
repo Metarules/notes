@@ -142,7 +142,9 @@ var I18N = {
   "stats.spentByCat": { ru: "Траты по категориям", en: "Spending by category", de: "Ausgaben nach Kategorie", sr: "Troškovi po kategorijama", es: "Gastos por categoría" },
 
   "set.lang": { ru: "Язык", en: "Language", de: "Sprache", sr: "Jezik", es: "Idioma" },
-  "set.pattern": { ru: "Котики в оформлении", en: "Cat decorations", de: "Katzen-Deko", sr: "Mačke u dizajnu", es: "Gatitos decorativos" },
+  "set.bg": { ru: "Фон", en: "Background", de: "Hintergrund", sr: "Pozadina", es: "Fondo" },
+  "bg.cats": { ru: "Котики", en: "Cats", de: "Katzen", sr: "Mačke", es: "Gatitos" },
+  "bg.none": { ru: "Нет", en: "None", de: "Keiner", sr: "Bez", es: "Ninguno" },
   "set.haptics": { ru: "Виброотклик", en: "Haptic feedback", de: "Haptisches Feedback", sr: "Haptički odziv", es: "Respuesta háptica" },
   "set.sounds": { ru: "Звуки", en: "Sounds", de: "Töne", sr: "Zvuci", es: "Sonidos" },
   "set.langAuto": { ru: "Как в системе", en: "System", de: "System", sr: "Kao sistem", es: "Sistema" },

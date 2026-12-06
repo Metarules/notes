@@ -27,7 +27,6 @@ var ACTIONS = {
   pickCurrency: function (a) { pickCurrency(Number(a)); },
   userPickCategory: function (a) { userPickCategory(Number(a)); },
   toggleTheme: function () { toggleTheme(); },
-  togglePattern: function () { togglePattern(); },
   toggleHaptics: function () { toggleHaptics(); },
   toggleSounds: function () { toggleSounds(); },
   openDiag: function () { openDiag(); },
@@ -39,7 +38,8 @@ var ACTIONS = {
   statsOfflineInfo: function () { statsOfflineInfo(); },
   openCatOps: function (a) { openCatOps(a); },
   loadCatOps: function () { loadCatOps(); },
-  setLang: function () { setLang(); }
+  setLang: function () { setLang(); },
+  setBackground: function () { setBackground(); }
 };
 
 function runAction(node, attr) {
