@@ -294,6 +294,7 @@ function renderHistory(items) {
   swipe.openRow = null;
   if (items === null) { el("historyList").innerHTML = queuedHtml() + pendingBlock("pending tall"); el("histMore").innerHTML = ""; return; } // ещё грузится
   state.recent = items || [];
+  pruneOutbox(state.recent); // уже записанные (сервер прислал их в истории) — не «ждут отправки»
   cacheInit({ recent: state.recent.slice(0, HIST_PAGE) }); // на телефоне храним только первую страницу
   var html = queuedHtml(), lastDay = null;
   var gone = cancels();

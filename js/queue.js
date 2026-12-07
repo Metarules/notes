@@ -86,8 +86,25 @@ function refreshHistory() {
 }
 // Очередь уходит одним запросом (addMany, до SEND_BATCH операций): сервер пишет их подряд и отвечает по каждой.
 // sendingIds — операции, которые прямо сейчас уходят на сервер (для статуса «отправляется…»)
-var SEND_BATCH = 25, flushing = false, flushedCount = 0, sendingIds = [];
+var SEND_BATCH = 25, flushing = false, flushedCount = 0, sendingIds = [], flushSeq = 0;
 var QUEUE_RETRY_MS = 15000; // сервер не ответил вовремя — через столько повторяем отправку (дублей не будет: id)
+// Сторож отправки: на iOS запрос, ушедший перед тем как страницу свернули, может так и не закончиться —
+// ни ответа, ни ошибки, ни срабатывания таймаута (keepalive-запрос не прерывается). Тогда очередь навсегда
+// оставалась «отправляется…» и больше не отправлялась. Не дождались за столько — считаем, что сервер
+// не ответил, и отправляем снова (сервер узнаёт уже записанные по id и второй раз их не пишет).
+var FLUSH_WATCHDOG_MS = TIMEOUT_MS + 15000;
+
+// Операции очереди, которые сервер уже прислал в истории (по id), записаны: убираем их из очереди.
+// Так ответ, который потерялся по дороге, больше не оставляет в «Ждут отправки» уже записанные операции.
+function pruneOutbox(recent) {
+  var have = {};
+  (recent || []).forEach(function (r) { if (r && r.id) have[r.id] = 1; });
+  var l = outbox(), keep = l.filter(function (x) { return !have[x.form.id] || x.error; });
+  if (keep.length === l.length) return;
+  outbox(keep);
+  sendingIds = sendingIds.filter(function (id) { return !have[id]; });
+  updateNetBar();
+}
 // now — отправить сразу, даже если считаем, что связи нет (после «Сохранить» связь могла вернуться)
 function flushOutbox(now) {
   if (flushing || (state.offline && !now) || navigator.onLine === false) return;
@@ -97,13 +114,23 @@ function flushOutbox(now) {
     return;
   }
   flushing = true;
+  var seq = ++flushSeq, before = outbox().filter(function (x) { return !x.error; }).length;
   sendingIds = items.map(function (x) { return x.form.id; });
+  var watchdog = setTimeout(function () {
+    if (seq !== flushSeq || !flushing) return;
+    flushing = false;
+    sendingIds = [];
+    flushSeq++; // ответ на зависший запрос, если всё же придёт, уже ничего не перепишет
+    refreshHistory();
+    flushOutbox();
+  }, FLUSH_WATCHDOG_MS);
   // отмечаем, что они уходили на сервер: удалить их потом — значит удалить и там
   outbox(outbox().map(function (x) { return sendingIds.indexOf(x.form.id) > -1 ? Object.assign({}, x, { sent: true }) : x; }));
   refreshHistory();
   call("apiAddMany", [items.map(function (x) { return x.form; })], function (res, full) {
-    flushing = false;
-    sendingIds = [];
+    clearTimeout(watchdog);
+    var current = seq === flushSeq;
+    if (current) { flushing = false; sendingIds = []; }
     var byId = {}, errors = [];
     ((res && res.results) || []).forEach(function (r) { byId[r.id] = r; });
     outbox(outbox().map(function (x) {
@@ -116,12 +143,15 @@ function flushOutbox(now) {
     if (errors.length) toast(errors.length === 1 ? t("q.addFailedOne", { msg: errors[0] }) : t("q.addFailedMany", { n: errors.length, msg: errors[0] }), true);
     // сервер ставит операцию на место по дате: строки ниже сдвигаются — поправляем номера у подгруженных старых
     ((res && res.results) || []).forEach(function (r) { if (r.ok && r.inserted) shiftRows(r.row); });
-    if (full && full.recent) state.recent = withOlder(full.recent);
+    if (full && full.recent) { state.recent = withOlder(full.recent); pruneOutbox(full.recent); }
     updateNetBar();
     refreshHistory();
-    flushOutbox(); // следующая пачка, если очередь была длиннее SEND_BATCH
+    // следующая пачка, если очередь была длиннее SEND_BATCH; без продвижения (ответ без результатов) — не по кругу
+    if (current && outbox().filter(function (x) { return !x.error; }).length < before) flushOutbox();
     flushCancels();
   }, function (msg, kind) {
+    clearTimeout(watchdog);
+    if (seq !== flushSeq) return; // сторож уже отправил заново — этот запрос больше не в счёт
     flushing = false;
     var ids = sendingIds;
     sendingIds = [];
@@ -134,6 +164,8 @@ function flushOutbox(now) {
     else if (!noAnswer(kind)) toast(t("q.sendFailed", { msg: msg }), true);
   }, { keepalive: true });
 }
+// страницу снова открыли (вернулись из другого приложения) — неотправленное отправляем сразу
+document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(function () { flushOutbox(); }, 500); });
 // телефон снова в сети — сразу пробуем загрузить; пропала сеть — сразу показываем значок «Нет связи»
 window.addEventListener("online", function () { load(); });
 window.addEventListener("offline", function () { setOnline(false); });
