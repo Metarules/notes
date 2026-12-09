@@ -172,6 +172,8 @@ var I18N = {
   "auth.signingIn": { ru: "Вход…", en: "Signing in…", de: "Anmeldung…", sr: "Prijava…", es: "Iniciando sesión…" },
   "auth.cancelled": { ru: "Вход отменён", en: "Sign-in cancelled", de: "Anmeldung abgebrochen", sr: "Prijava otkazana", es: "Inicio de sesión cancelado" },
   "auth.failed": { ru: "Не удалось войти через Google — попробуйте ещё раз", en: "Couldn't sign in with Google — try again", de: "Anmeldung mit Google fehlgeschlagen — erneut versuchen", sr: "Prijava preko Google-a nije uspela — pokušajte ponovo", es: "No se pudo iniciar sesión con Google — inténtalo de nuevo" },
+  "set.access": { ru: "Вход", en: "Signed in", de: "Angemeldet", sr: "Prijava", es: "Sesión" },
+  "set.viaKey": { ru: "ключ шортката", en: "shortcut key", de: "Kurzbefehl-Schlüssel", sr: "ključ prečice", es: "clave del atajo" },
   "set.signOut": { ru: "Выйти", en: "Sign out", de: "Abmelden", sr: "Odjavi se", es: "Cerrar sesión" },
   "err.noAccess": { ru: "Нет доступа. Откройте форму через шорткат «Бюджет»", en: "No access. Open the form with the «Бюджет» shortcut", de: "Kein Zugriff. Formular über den Kurzbefehl «Бюджет» öffnen", sr: "Nema pristupa. Otvorite formu prečicom «Бюджет»", es: "Sin acceso. Abre el formulario con el atajo «Бюджет»" },
   "err.server": { ru: "Ошибка сервера", en: "Server error", de: "Serverfehler", sr: "Greška servera", es: "Error del servidor" },

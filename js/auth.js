@@ -63,9 +63,10 @@ function signOut() {
   call("apiSignOut", [], finish, finish);
 }
 
-// строка аккаунта в «Настройках» — только при входе через Google
+// «Настройки» → «Вход»: через Google — адрес, по ключу шортката — «ключ шортката»; «Выйти» есть в обоих случаях
+// (выход из входа по ключу стирает сохранённый ключ: так можно перейти на вход через Google)
 function renderAccount() {
-  var on = !!store("session");
-  el("acctCard").classList.toggle("hidden", !on);
-  el("acctEmail").textContent = on ? (store("email") || "") : "";
+  var sess = !!store("session"), key = !!store("token");
+  el("acctCard").classList.toggle("hidden", !sess && !key);
+  el("acctEmail").textContent = sess ? (store("email") || "Google") : key ? t("set.viaKey") : "";
 }
