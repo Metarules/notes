@@ -323,7 +323,13 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .setrow .val { color:var(--muted); }
 .setrow .acct-email { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 button.setrow.danger-row { color:var(--danger); }
-.btn.auth-btn { width:auto; padding:12px 22px; margin-top:4px; }
+/* экран входа (auth.js): значок, название, подпись, кнопка Google */
+.auth-head { display:flex; flex-direction:column; align-items:center; gap:12px; margin-bottom:2px; }
+.auth-logo { width:72px; height:72px; border-radius:16px; }
+.auth-title { font-size:26px; font-weight:700; color:var(--text); }
+.gsi-btn { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:10px; height:46px; padding:0 20px; margin-top:6px; border-radius:23px; border:1px solid #747775; background:#fff; color:#1f1f1f; font-family:inherit; font-size:16px; font-weight:500; }
+.gsi-btn svg { width:20px; height:20px; flex:none; }
+html[data-theme="dark"] .gsi-btn { background:#131314; border-color:#8e918f; color:#e3e3e3; }
 .setrow .chev { color:var(--muted); font-size:20px; line-height:1; }
 .setrow.hold { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 button.setrow { width:100%; border:0; background:transparent; text-align:left; font-family:inherit; }

@@ -46,6 +46,7 @@ function finishGoogleSignIn(r, done) {
   el("loader").classList.remove("hidden", "denied");
   el("spinner").classList.remove("hidden");
   el("googleBtn").classList.add("hidden");
+  el("authHead").classList.remove("hidden");
   el("loaderText").textContent = t("auth.signingIn");
   call("apiGoogleSignIn", [r.idToken, r.nonce], function (res) {
     if (!res || !res.session) { noAccess(t("auth.failed")); return; }

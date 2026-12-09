@@ -30,7 +30,7 @@ function apiUrl() { var a = store("api"); return isApiUrl(a) ? a : DEFAULT_API; 
 function googleOn() { return !!GOOGLE_CLIENT_ID; }
 function hasAccess() { return isApiUrl(apiUrl()) && (!!store("session") || !!store("token")); }
 // чем войти, если доступа нет: с входом через Google — «Войдите через Google или…», без него — только шорткат
-function accessHint() { return t(googleOn() ? "err.signIn" : "err.openViaShortcut"); }
+function accessHint() { return t(googleOn() ? "auth.tagline" : "err.openViaShortcut"); }
 // доступ больше не действует (сервер ответил «нет доступа» или вышли) — забываем его и данные с сервера
 function forgetAccess() {
   store("token", null);
@@ -120,5 +120,6 @@ function noAccess(text) {
   el("spinner").classList.add("hidden");
   el("retryBtn").classList.add("hidden");
   el("googleBtn").classList.toggle("hidden", !googleOn());
+  el("authHead").classList.toggle("hidden", !googleOn()); // значок и название — над подписью, сама подпись кнопку не повторяет
   el("loaderText").textContent = text;
 }
