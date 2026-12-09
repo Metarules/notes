@@ -22,7 +22,7 @@ function locale() { return LOCALES[LANG]; }
 // Тексты. {имя} — подстановка; для чисел с формами (1 операция / 2 операции / 5 операций) — объект с формами
 // по правилам языка: one / few / many / other (русский: one, few, many; сербский: one, few, other; остальные: one, other).
 var I18N = {
-  "app.title": { ru: "Бюджет", en: "Budget", de: "Budget", sr: "Budžet", es: "Presupuesto" },
+  "app.title": { ru: "BUDĐET", en: "BUDĐET", de: "BUDĐET", sr: "BUDĐET", es: "BUDĐET" }, // название приложения — одно на всех языках
   "retry": { ru: "Повторить", en: "Retry", de: "Wiederholen", sr: "Ponovi", es: "Reintentar" },
   "save": { ru: "Сохранить", en: "Save", de: "Speichern", sr: "Sačuvaj", es: "Guardar" },
   "delete": { ru: "Удалить", en: "Delete", de: "Löschen", sr: "Obriši", es: "Eliminar" },
