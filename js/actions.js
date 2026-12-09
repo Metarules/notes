@@ -3,6 +3,8 @@
 // Так же для полей: data-change="действие" — при изменении значения.
 var ACTIONS = {
   load: function () { load(); },
+  googleSignIn: function () { googleSignIn(); },
+  signOut: function () { signOut(); },
   save: function () { save(); },
   skipOp: function () { skipOp(); },
   toggleOps: function () { toggleOps(); },

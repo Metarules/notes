@@ -321,6 +321,9 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .setrow { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:8px 0; font-size:16px; color:var(--text); }
 .setrow + .setrow { border-top:1px solid var(--line); }
 .setrow .val { color:var(--muted); }
+.setrow .acct-email { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+button.setrow.danger-row { color:var(--danger); }
+.btn.auth-btn { width:auto; padding:12px 22px; margin-top:4px; }
 .setrow .chev { color:var(--muted); font-size:20px; line-height:1; }
 .setrow.hold { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 button.setrow { width:100%; border:0; background:transparent; text-align:left; font-family:inherit; }

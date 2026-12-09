@@ -75,6 +75,7 @@ function applyPrefill() {
 }
 
 // ---------- загрузка ----------
+var gReturn = takeGoogleReturn(); // вернулись со входа Google (auth.js) — до readParams, чтобы токен сразу ушёл из адреса
 var params = readParams();
 state.opText = ""; // форма открывается пустой: очередь операций разбирают по нажатию на её значок (sms.js)
 
@@ -129,7 +130,9 @@ function load() {
 
 // форма показывается сразу; чего ещё нет — крутится индикатор, пока данные грузятся фоном
 function boot() {
-  if (!hasAccess()) { noAccess(t("err.openViaShortcut")); return; }
+  if (gReturn) { var r = gReturn; gReturn = null; finishGoogleSignIn(r, boot); return; }
+  if (!hasAccess()) { noAccess(accessHint()); return; }
+  renderAccount();
   el("loader").classList.add("hidden");
   el("app").classList.remove("hidden");
   setSign(-1);
