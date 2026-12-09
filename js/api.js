@@ -8,7 +8,7 @@
 // Адрес сервера по умолчанию — для входа через Google, без шортката. Он не секрет: без ключа или сессии сервер ничего не отдаёт.
 var DEFAULT_API = "https://script.google.com/macros/s/AKfycbzVKs5Z0YtFbmXW6CCpsnjBL05s7qtqzERD-LwMDPVd8dp8J2tk29m0nRDCQZ-pQYL3/exec";
 // Client ID веб-клиента OAuth из Google Cloud (тоже не секрет). Пусто — кнопки «Войти через Google» нет.
-var GOOGLE_CLIENT_ID = "";
+var GOOGLE_CLIENT_ID = "192931403543-rl8dnlng8n1mu9nofh2dtl6hvicruc62.apps.googleusercontent.com";
 var API = {
   apiGetInitData: function () { return { fn: "init" }; },
   apiGetRecent: function () { return { fn: "recent" }; },
