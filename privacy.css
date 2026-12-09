@@ -1,0 +1,11 @@
+/* страница политики конфиденциальности (privacy.html): отдельно от style.css — там прокрутка страницы отключена */
+:root { color-scheme:light dark; --bg:#f6f7f9; --text:#1d1f23; --muted:#6b7280; --accent:#2563eb; --line:#e5e7eb; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111317; --text:#e8eaed; --muted:#9aa0a6; --accent:#3b82f6; --line:#2f343c; } }
+body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size:16px; line-height:1.5; }
+main { max-width:680px; margin:0 auto; padding:24px 18px 48px; }
+h1 { font-size:24px; line-height:1.25; margin:8px 0 4px; }
+h2 { font-size:18px; margin:24px 0 6px; }
+.muted { color:var(--muted); margin-top:0; }
+a { color:var(--accent); }
+li { margin-bottom:6px; }
+hr { border:0; border-top:1px solid var(--line); margin:40px 0 24px; }
