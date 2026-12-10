@@ -171,7 +171,7 @@ var I18N = {
   "cat.netPart": { ru: "Нет связи — показаны не все операции", en: "No connection — not all transactions are shown", de: "Keine Verbindung — nicht alle Buchungen angezeigt", sr: "Nema veze — nisu prikazane sve transakcije", es: "Sin conexión — no se muestran todos los movimientos" },
   "stats.balance": { ru: "Баланс", en: "Balance", de: "Saldo", sr: "Saldo", es: "Saldo" },
   "stats.noOps": { ru: "Операций за этот промежуток нет", en: "No transactions in this period", de: "Keine Buchungen in diesem Zeitraum", sr: "Nema transakcija u ovom periodu", es: "No hay movimientos en este periodo" },
-  "stats.spentByCat": { ru: "Траты по категориям", en: "Spending by category", de: "Ausgaben nach Kategorie", sr: "Troškovi po kategorijama", es: "Gastos por categoría" },
+  "stats.spentByCat": { ru: "Траты", en: "Spending", de: "Ausgaben", sr: "Troškovi", es: "Gastos" }, // коротко — в пару к «Доходам»
 
   "set.lang": { ru: "Язык", en: "Language", de: "Sprache", sr: "Jezik", es: "Idioma" },
   "set.bg": { ru: "Фон", en: "Background", de: "Hintergrund", sr: "Pozadina", es: "Fondo" },

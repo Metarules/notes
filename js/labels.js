@@ -228,7 +228,8 @@ function statLabelsBlock(res) {
   var list = (res.labels || []).filter(function (x) { return x.spent > 0 || x.income > 0; })
     .sort(function (a, b) { return (b.spent + b.income) - (a.spent + a.income); });
   if (!list.length) return "";
-  return '<div class="sect">' + esc(t("stats.labels")) + '</div><div class="card">' + list.map(function (x, i) {
+  // заголовок — фиолетовый, с той же биркой, что у кнопки метки в форме и у сумм «из них с меткой»: видно, что это одно и то же
+  return '<div class="sect lbl-sect">' + TAG_SVG + esc(t("stats.labels")) + '</div><div class="card">' + list.map(function (x, i) {
     var parts = [];
     if (x.spent > 0) parts.push(esc(fmtEur(x.spent)));
     if (x.income > 0) parts.push('<span class="plus">+' + esc(fmtEur(x.income)) + '</span>');
