@@ -36,6 +36,7 @@ var I18N = {
     sr: { one: "{n} transakcija čeka slanje", few: "{n} transakcije čekaju slanje", other: "{n} transakcija čeka slanje" },
     es: { one: "{n} movimiento pendiente de envío", other: "{n} movimientos pendientes de envío" } },
 
+  "form.deskHint": { ru: "Наберите сумму на клавиатуре: «+» — доход, «−» — расход, Enter — готово", en: "Type the amount on your keyboard: “+” for income, “−” for expense, Enter when done", de: "Betrag über die Tastatur eingeben: „+“ für Einnahme, „−“ für Ausgabe, Enter zum Abschließen", sr: "Ukucajte iznos na tastaturi: „+“ prihod, „−“ trošak, Enter — gotovo", es: "Escribe el importe con el teclado: «+» ingreso, «−» gasto, Enter para terminar" },
   "exp.title": { ru: "Выгрузка", en: "Export", de: "Export", sr: "Izvoz", es: "Exportar" },
   "exp.cancel": { ru: "Отмена", en: "Cancel", de: "Abbrechen", sr: "Otkaži", es: "Cancelar" },
   "exp.count": {

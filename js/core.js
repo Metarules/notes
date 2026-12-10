@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 144;
+var PAGE_VERSION = 145;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "", label: "", labels: [],
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -58,8 +58,9 @@ function armHaptics() {
 if (window.MutationObserver) new MutationObserver(armHaptics).observe(document.documentElement, { childList: true, subtree: true });
 var HAPTIC_GAP_MS = 110; // между вибрациями двойного/тройного на Android
 function hapticsOn() { return store("haptics") !== "off"; }
+function isDesk() { return document.documentElement.classList.contains("desk"); } // компьютер без сенсорного экрана (theme-init.js)
 function haptic(n) {
-  if (!hapticsOn() || !navigator.vibrate) return;
+  if (!hapticsOn() || !navigator.vibrate || isDesk()) return;
   n = n || 1;
   try { var p = []; for (var i = 0; i < n; i++) p.push(12, HAPTIC_GAP_MS); navigator.vibrate(p.slice(0, -1)); } catch (e) {}
 }

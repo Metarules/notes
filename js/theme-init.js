@@ -8,4 +8,10 @@
   var p = null; // фон с котиками («Фон» в «Настройках») — тоже до отрисовки, чтобы не мелькал
   try { p = localStorage.getItem("pattern"); } catch (e) {}
   document.documentElement.setAttribute("data-cats", p === "off" ? "off" : "on");
+  // компьютер (только мышь/тачпад, без сенсорного экрана): своей клавиатуры суммы нет — сумму набирают на обычной
+  // (keypad.js это уже умеет), и «Виброотклика» нет — там нечему вибрировать. Телефоны, планшеты (и iPad с клавиатурой)
+  // и ноутбуки с сенсорным экраном остаются как есть.
+  var desk = false;
+  try { desk = !!window.matchMedia && !window.matchMedia("(any-pointer: coarse)").matches && !(navigator.maxTouchPoints > 0); } catch (e) {}
+  if (desk) document.documentElement.classList.add("desk");
 })();

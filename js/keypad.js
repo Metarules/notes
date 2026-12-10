@@ -140,6 +140,8 @@ function pasteFromClipboard() {
 // ---------- касания ----------
 (function () {
   var field = el("amountField");
+  // на компьютере своей клавиатуры нет — подсказка при наведении: сумму набирают на обычной, «+» — доход
+  if (isDesk()) field.title = t("form.deskHint");
   // нажатие на поле суммы (не на крестик и не на валюту) — открыть клавиатуру; долгое — вставить из буфера
   field.addEventListener("click", function (e) {
     if (e.target.closest("#clearAmt") || e.target.closest("#curBtn") || e.target.closest("#labelBtn")) return;
