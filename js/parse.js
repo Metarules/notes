@@ -115,10 +115,54 @@ var MERCHANT_MAX = 100; // длина названия; сервер присы�
 function normalizeMerchant(name) {
   return String(name || "").replace(/\s+/g, " ").trim().replace(/^[=+\-@'\s]+/, "").slice(0, MERCHANT_MAX).toUpperCase();
 }
-// категория, которую магазин получил в прошлый раз (только подсказка)
+// категория, которую магазин получил в прошлый раз (только подсказка).
+// Нет точного совпадения — ищем ту же сеть: «BENU APOTEKA 768» → как у «BENU APOTEKA 112», «213 - MAXI 756» → как у
+// «MAXI 112 BEOGRAD». Сначала по названию сети (merchantChain), потом по первому слову (не короче MERCHANT_WORD_MIN букв).
+// Если у магазинов сети разные категории — берём ту, что встречается чаще; поровну — не подсказываем.
+var MERCHANT_WORD_MIN = 4;
 function merchantCategory(merchant) {
   var key = normalizeMerchant(merchant);
-  return key && Object.prototype.hasOwnProperty.call(state.merchants, key) ? String(state.merchants[key]) : "";
+  if (!key) return "";
+  if (Object.prototype.hasOwnProperty.call(state.merchants, key)) return String(state.merchants[key]);
+  var ix = merchantIndex(), chain = merchantChain(key), word = merchantWord(chain);
+  return chain && ix.chains[chain] ? pickCategory(ix.chains[chain]) : word && ix.words[word] ? pickCategory(ix.words[word]) : "";
+}
+// название сети: слова до первого слова с цифрами (номер магазина, кассы, адреса); цифры и знаки в начале пропускаем.
+// «BENU APOTEKA 768» → «BENU APOTEKA», «MAXI 112 BEOGRAD» → «MAXI», «213 - MAXI 756» → «MAXI», «DECATHLON P-2585 BEOGR» → «DECATHLON»
+function merchantChain(key) {
+  var out = [], started = false;
+  String(key || "").split(" ").some(function (w) {
+    var hasDigit = /\d/.test(w), letters = /[A-ZА-ЯЁČĆŠŽĐ]/.test(w);
+    if (!started) { if (hasDigit || !letters) return false; started = true; }
+    if (hasDigit) return true;
+    if (letters) out.push(w.replace(/^[^A-ZА-ЯЁČĆŠŽĐ0-9]+|[^A-ZА-ЯЁČĆŠŽĐ0-9]+$/g, ""));
+    return false;
+  });
+  return out.filter(Boolean).join(" ");
+}
+function merchantWord(chain) {
+  var w = String(chain || "").split(" ")[0] || "";
+  return w.length >= MERCHANT_WORD_MIN ? w : "";
+}
+// сети и первые слова всех известных магазинов → { категория: сколько магазинов }; пересчитываем, когда пришли новые магазины
+var merchantIx = { src: null, chains: {}, words: {} };
+function merchantIndex() {
+  if (merchantIx.src === state.merchants) return merchantIx;
+  var chains = {}, words = {};
+  Object.keys(state.merchants || {}).forEach(function (k) {
+    var cat = String(state.merchants[k]), ch = merchantChain(k), w = merchantWord(ch);
+    if (ch) { chains[ch] = chains[ch] || {}; chains[ch][cat] = (chains[ch][cat] || 0) + 1; }
+    if (w) { words[w] = words[w] || {}; words[w][cat] = (words[w][cat] || 0) + 1; }
+  });
+  merchantIx = { src: state.merchants, chains: chains, words: words };
+  return merchantIx;
+}
+function pickCategory(counts) {
+  var best = "", n = 0, tie = false;
+  Object.keys(counts).forEach(function (c) {
+    if (counts[c] > n) { best = c; n = counts[c]; tie = false; } else if (counts[c] === n) tie = true;
+  });
+  return tie ? "" : best;
 }
 // годится ли кусок текста в названия магазина: есть буквы, не дата/сумма/карта/остаток
 function merchantLike(s) {
