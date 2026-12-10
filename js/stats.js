@@ -204,7 +204,8 @@ function renderStats(res) {
     var list = (res.categories || []).filter(function (c) { return c[key] > 0; }).sort(function (a, b) { return b[key] - a[key]; });
     if (!list.length) return "";
     var total = res[key === "spent" ? "spent" : "income"], max = list[0][key];
-    return '<div class="sect">' + esc(title) + '</div><div class="card">' + list.map(function (c) {
+    // заголовок доходов — зелёный, как их полоски и плюс в балансе (так же «Метки» — фиолетовые, labels.js)
+    return '<div class="sect' + (key === "income" ? " inc-sect" : "") + '">' + esc(title) + '</div><div class="card">' + list.map(function (c) {
       var pct = total > 0 ? c[key] / total * 100 : 0;
       return '<div class="catrow tap" data-act="openCatOps" data-arg="' + esc(key + ":" + c.categoryId) + '"><div class="top"><span class="nm">' + esc(categoryName(c.categoryId) || c.categoryName) + '</span>' +
         '<span class="amt">' + esc(fmtEur(c[key])) +

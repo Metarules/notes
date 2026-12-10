@@ -422,6 +422,7 @@ html[data-theme="dark"] { --lbl:#a78bfa; --lbl-soft:#2a2340; }
 .lbl-part { display:flex; align-items:center; gap:4px; margin-top:4px; color:var(--lbl); font-size:13px; font-weight:600; white-space:nowrap; }
 .lbl-part .tag-ico { width:13px; height:13px; }
 .sect.lbl-sect { display:flex; align-items:center; gap:5px; color:var(--lbl); }
+.sect.inc-sect { color:var(--ok); }
 .sect.lbl-sect .tag-ico { width:14px; height:14px; }
 .lbl-ttl .tag-ico { color:var(--lbl); }
 .lbl-ttl { display:flex; align-items:center; gap:8px; }
