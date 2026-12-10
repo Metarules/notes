@@ -166,30 +166,31 @@ function expReportHtml(ops) {
       .sort(function (a, b) { return b[key] - a[key]; });
     if (!list.length) return "";
     var total = tot[key], max = list[0][key];
-    return '<h2>' + esc(title) + '</h2><table><tr><th>' + esc(t("exp.colCat")) + '</th><th class="bar"></th><th class="n">' + esc(t("exp.colSum")) +
-      '</th><th class="n">' + esc(t("exp.colShare")) + '</th><th class="n">' + esc(t("exp.colCount")) + '</th></tr>' +
+    return '<div class="sec"><h2>' + esc(title) + '</h2><table><thead><tr><th>' + esc(t("exp.colCat")) + '</th><th class="bar"></th><th class="n">' + esc(t("exp.colSum")) +
+      '</th><th class="n">' + esc(t("exp.colShare")) + '</th><th class="n">' + esc(t("exp.colCount")) + '</th></tr></thead><tbody>' +
       list.map(function (c) {
         var pct = total > 0 ? c[key] / total * 100 : 0, w = Math.max(1, Math.round(c[key] / max * 100));
         return '<tr><td>' + esc(c.name) + '</td><td class="bar"><div class="track"><div class="fill' + (key === "income" ? " inc" : "") + '" style="width:' + w + '%"></div></div></td>' +
           '<td class="n">' + esc(eur(c[key])) + '</td><td class="n">' + (pct > 0 && pct < 1 ? "&lt;1" : Math.round(pct)) + '%</td><td class="n">' + c[nkey] + '</td></tr>';
-      }).join("") + '</table>';
+      }).join("") + '</tbody></table></div>';
   }
   var labels = Object.keys(tot.labels).map(function (k) { return tot.labels[k]; }).sort(function (a, b) { return (b.spent + b.income) - (a.spent + a.income); });
-  var lblTable = labels.length ? '<h2>' + esc(t("stats.labels")) + '</h2><table><tr><th>' + esc(t("exp.colLabel")) + '</th><th class="n">' + esc(t("stats.spent")) +
-    '</th><th class="n">' + esc(t("stats.income")) + '</th><th class="n">' + esc(t("exp.colCount")) + '</th></tr>' +
+  var lblTable = labels.length ? '<div class="sec"><h2>' + esc(t("stats.labels")) + '</h2><table><thead><tr><th>' + esc(t("exp.colLabel")) + '</th><th class="n">' + esc(t("stats.spent")) +
+    '</th><th class="n">' + esc(t("stats.income")) + '</th><th class="n">' + esc(t("exp.colCount")) + '</th></tr></thead><tbody>' +
     labels.map(function (l) {
       return '<tr><td>' + esc(l.name) + '</td><td class="n">' + (l.spent > 0 ? esc(eur(l.spent)) : "") + '</td><td class="n">' + (l.income > 0 ? "+" + esc(eur(l.income)) : "") +
         '</td><td class="n">' + l.n + '</td></tr>';
-    }).join("") + '</table>' : "";
+    }).join("") + '</tbody></table></div>' : "";
   var list = ops.slice().reverse(); // новые сверху, как в «Операциях»
-  var opsTable = list.length <= EXP_PDF_OPS_MAX ? '<h2>' + esc(t("exp.ops")) + '</h2><table class="ops"><tr><th>' + esc(t("exp.colDate")) + '</th><th>' + esc(t("exp.colCat")) +
-    '</th><th>' + esc(t("exp.colMerchant")) + '</th><th class="n">' + esc(t("exp.colAmount")) + '</th><th class="n">EUR</th></tr>' +
+  // список операций — всегда с новой страницы (заголовок не остаётся один внизу страницы), шапка таблицы повторяется на каждой
+  var opsTable = list.length <= EXP_PDF_OPS_MAX ? '<div class="sec newpage"><h2>' + esc(t("exp.ops")) + '</h2><table class="ops"><thead><tr><th>' + esc(t("exp.colDate")) + '</th><th>' + esc(t("exp.colCat")) +
+    '</th><th>' + esc(t("exp.colMerchant")) + '</th><th class="n">' + esc(t("exp.colAmount")) + '</th><th class="n">EUR</th></tr></thead><tbody>' +
     list.map(function (x) {
       var who = [x.merchant, x.label].filter(Boolean).join(" · ");
       return '<tr><td class="nw">' + esc(expDate(x.dayKey)) + '</td><td>' + esc(expCatName(x)) + '</td><td>' + esc(who) + '</td>' +
         '<td class="n' + (Number(x.amount) > 0 ? " plus" : "") + '">' + esc(signed(Number(x.amount))) + " " + esc(x.currencyId) + '</td>' +
         '<td class="n">' + (x.amountEUR === "" ? "" : esc(signed(Number(x.amountEUR)))) + '</td></tr>';
-    }).join("") + '</table>'
+    }).join("") + '</tbody></table></div>'
     : '<p class="note">' + esc(t("exp.opsTooMany", { n: EXP_PDF_OPS_MAX })) + '</p>';
   var css = 'body{font-family:Arial,Helvetica,sans-serif;color:#1d1f23;font-size:10pt;margin:0}' +
     'h1{font-size:18pt;margin:0 0 2pt}h2{font-size:12pt;margin:18pt 0 6pt}.sub{color:#6b7280;font-size:10pt}' +
@@ -198,7 +199,9 @@ function expReportHtml(ops) {
     'th{color:#6b7280;font-weight:normal;font-size:8.5pt}.n{text-align:right;white-space:nowrap}.nw{white-space:nowrap}' +
     '.sum td{border:0;background:#f6f7f9;padding:8pt 10pt;width:33%}.sum .c{color:#6b7280;font-size:9pt}.sum .v{font-size:15pt;font-weight:bold}' +
     '.plus{color:#16a34a}.minus{color:#dc2626}.bar{width:28%}.track{background:#e5e7eb;height:5pt}.fill{background:#2563eb;height:5pt}.fill.inc{background:#16a34a}' +
-    '.ops td{font-size:9pt}.note{color:#6b7280}';
+    '.ops td{font-size:9pt}.note{color:#6b7280}' +
+    // разрывы страниц: шапка таблицы повторяется, строка не режется, заголовок раздела не отрывается от таблицы
+    'thead{display:table-header-group}tr{page-break-inside:avoid}h2{page-break-after:avoid}.newpage{page-break-before:always}';
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(expBaseName()) + '</title><style>' + css + '</style></head><body>' +
     '<div class="head"><h1>' + esc(t("app.title") + " — " + t("exp.report")) + '</h1><div class="sub">' + esc(exp.r.text + " · " + tn("exp.count", ops.length)) + '</div>' +
     '<div class="meta">' + esc(t("exp.generated", { d: expDate(dkey(todayD())) }) + " · " + t("exp.eurNote")) + '</div></div>' +
