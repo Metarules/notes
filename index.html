@@ -20,8 +20,8 @@
   <link rel="icon" href="icons/icon-192.png?v=2">
   <title>Бюджет</title>
   <!-- тема — до отрисовки страницы, чтобы не мигала светлая; отдельным файлом: встроенные скрипты запрещены (CSP) -->
-  <script src="js/theme-init.js?v=143"></script>
-  <link rel="stylesheet" href="style.css?v=143">
+  <script src="js/theme-init.js?v=144"></script>
+  <link rel="stylesheet" href="style.css?v=144">
 </head>
 <body>
   <div id="loader" class="loader">
@@ -148,16 +148,22 @@
           <button data-k="y" data-act="setStatsKind" data-arg="y" data-i18n="kind.y">Год</button>
           <button data-k="c" data-act="setStatsKind" data-arg="c" data-i18n="kind.c">Даты</button>
         </div>
+        <!-- строка периода: ‹ дата › по центру; по краям — значок состояния данных (слева, stats.js setStatsSync)
+             и «Выгрузить» (справа, export.js) одинаковой ширины, чтобы дата оставалась точно посередине -->
         <div class="pnav" id="pNav">
-          <button id="pPrev" data-act="shiftStats" data-arg="-1" aria-label="Раньше" data-i18n-aria="stats.prevAria">‹</button>
-          <!-- состояние данных — значок справа от периода, своего места не занимает (stats.js, setStatsSync) -->
-          <span class="lbl-wrap"><span class="lbl" id="pLabel"></span><span id="statsSync" class="stats-sync" role="status" aria-live="polite"></span></span>
-          <button id="pNext" data-act="shiftStats" data-arg="1" aria-label="Позже" data-i18n-aria="stats.nextAria">›</button>
+          <span id="statsSync" class="pnav-side stats-sync" role="status" aria-live="polite"></span>
+          <div class="pnav-mid">
+            <button id="pPrev" data-act="shiftStats" data-arg="-1" aria-label="Раньше" data-i18n-aria="stats.prevAria">‹</button>
+            <span class="lbl-wrap"><span class="lbl" id="pLabel"></span></span>
+            <button id="pNext" data-act="shiftStats" data-arg="1" aria-label="Позже" data-i18n-aria="stats.nextAria">›</button>
+          </div>
+          <button class="pnav-side exp-btn" data-act="openExport" aria-label="Выгрузить" data-i18n-aria="exp.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
         </div>
         <div class="pdates hidden" id="pDates">
           <label><span data-i18n="stats.from">С</span><input type="date" id="dFrom" data-change="loadStats"></label>
           <label><span data-i18n="stats.to">По</span><input type="date" id="dTo" data-change="loadStats"></label>
           <span id="statsSyncDates" class="stats-sync" role="status" aria-live="polite"></span>
+          <button class="exp-btn" data-act="openExport" aria-label="Выгрузить" data-i18n-aria="exp.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
         </div>
         <div id="statsBody"></div>
       </div>
@@ -203,27 +209,39 @@
     </div>
   </div>
 
+  <!-- шторка выгрузки статистики (export.js): промежуток, число операций, форматы; файл — в системное «Поделиться» -->
+  <div id="expSheet" class="lbl-sheet hidden" aria-hidden="true">
+    <div id="expShade" class="lbl-shade"></div>
+    <div id="expPanel" class="lbl-panel" role="dialog" aria-labelledby="expTitle">
+      <div class="lbl-grab" aria-hidden="true"></div>
+      <div class="lbl-head"><span></span><span id="expTitle" class="ttl" data-i18n="exp.title">Выгрузка</span><button class="lbl-done exp-cancel" data-act="closeExport" data-i18n="exp.cancel">Отмена</button></div>
+      <div id="expSub" class="exp-sub"></div>
+      <div id="expList" class="card exp-list"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <!-- скрипты страницы: обычные (не модули), по порядку — app.js с запуском последним.
        ?v= — номер релиза страницы: после обновления телефон не возьмёт старый файл из кэша -->
-  <script src="js/i18n.js?v=143"></script>
-  <script src="js/core.js?v=143"></script>
-  <script src="js/sounds.js?v=143"></script>
-  <script src="js/api.js?v=143"></script>
-  <script src="js/auth.js?v=143"></script>
-  <script src="js/parse.js?v=143"></script>
-  <script src="js/sms.js?v=143"></script>
-  <script src="js/theme.js?v=143"></script>
-  <script src="js/stats.js?v=143"></script>
-  <script src="js/layout.js?v=143"></script>
-  <script src="js/queue.js?v=143"></script>
-  <script src="js/form.js?v=143"></script>
-  <script src="js/keypad.js?v=143"></script>
-  <script src="js/labels.js?v=143"></script>
-  <script src="js/history.js?v=143"></script>
-  <script src="js/catops.js?v=143"></script>
-  <script src="js/actions.js?v=143"></script>
-  <script src="js/app.js?v=143"></script>
+  <script src="js/i18n.js?v=144"></script>
+  <script src="js/core.js?v=144"></script>
+  <script src="js/sounds.js?v=144"></script>
+  <script src="js/api.js?v=144"></script>
+  <script src="js/auth.js?v=144"></script>
+  <script src="js/parse.js?v=144"></script>
+  <script src="js/sms.js?v=144"></script>
+  <script src="js/theme.js?v=144"></script>
+  <script src="js/stats.js?v=144"></script>
+  <script src="js/layout.js?v=144"></script>
+  <script src="js/queue.js?v=144"></script>
+  <script src="js/form.js?v=144"></script>
+  <script src="js/keypad.js?v=144"></script>
+  <script src="js/labels.js?v=144"></script>
+  <script src="js/history.js?v=144"></script>
+  <script src="js/catops.js?v=144"></script>
+  <script src="js/export.js?v=144"></script>
+  <script src="js/actions.js?v=144"></script>
+  <script src="js/app.js?v=144"></script>
 </body>
 </html>

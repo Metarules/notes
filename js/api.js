@@ -22,7 +22,9 @@ var API = {
   apiDeleteById: function (id) { return { fn: "deleteById", id: id }; },
   apiRenameLabel: function (from, to) { return { fn: "renameLabel", from: from, to: to }; },
   apiGoogleSignIn: function (idToken, nonce) { return { fn: "googleSignIn", idToken: idToken, nonce: nonce }; },
-  apiSignOut: function () { return { fn: "signOut" }; }
+  apiSignOut: function () { return { fn: "signOut" }; },
+  apiPeriodOps: function (from, to) { return { fn: "periodOps", from: from, to: to }; },
+  apiPdf: function (html) { return { fn: "pdf", html: html }; }
 };
 
 function isApiUrl(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(u || "")); }

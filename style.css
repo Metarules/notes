@@ -210,13 +210,39 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 /* строка «Обновляется…» под периодом статистики: место под неё есть всегда, чтобы цифры ниже не прыгали */
 /* значок состояния данных справа от периода: висит сбоку от даты и места не занимает — дата остаётся по центру */
 .pnav .lbl-wrap { position:relative; min-width:0; }
-#statsSync { position:absolute; left:100%; top:50%; transform:translateY(-50%); margin-left:4px; }
+/* ‹ дата › — группой по центру; по краям две ячейки одной ширины: значок состояния (слева) и «Выгрузить» (справа) */
+.pnav-mid { display:flex; align-items:center; justify-content:center; min-width:0; }
+.pnav .pnav-mid button { width:40px; }
+.pnav-side { flex:none; width:40px; display:flex; align-items:center; justify-content:center; }
+.pnav .exp-btn, .exp-btn { width:40px; height:40px; padding:0; border:0; background:transparent; color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:0; }
+.exp-btn svg { width:22px; height:22px; }
+/* в «Датах» — в конце строки полей, на их уровне */
+.pdates { align-items:flex-end; }
+.pdates .exp-btn { flex:none; margin-bottom:1px; }
 /* в «Датах» — в правом верхнем углу, на строке подписей «С» / «По»: поля не сужаются */
 .pdates { position:relative; }
 #statsSyncDates { position:absolute; right:0; top:-4px; }
 #statsSyncDates .sync-ico { height:24px; }
 /* узкий экран (iPhone SE): дата мельче и стрелки уже — значку хватает места до «›» */
-@media (max-width: 340px) { .pnav .lbl { font-size:14px; } .pnav button { width:36px; } }
+@media (max-width: 390px) { .pnav .lbl { font-size:15px; } .pnav .pnav-mid button { width:34px; } .pnav-side, .pnav .exp-btn { width:34px; } }
+@media (max-width: 340px) { .pnav .lbl { font-size:14px; } .pnav .pnav-mid button { width:30px; } }
+/* шторка выгрузки (export.js) — те же шторки, что у меток */
+.lbl-done.exp-cancel { color:var(--accent); }
+.exp-sub { color:var(--muted); text-align:center; font-size:14px; margin:-4px 0 12px; min-height:18px; }
+.exp-list { padding:2px 12px; }
+.exp-row { position:relative; display:flex; align-items:center; gap:12px; width:100%; padding:12px 2px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--text); font:inherit; text-align:left; }
+.exp-row:first-child { border-top:0; }
+.exp-row:disabled { color:var(--text); }
+.exp-ic { flex:none; width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; letter-spacing:.3px; }
+.exp-ic.pdf { background:#e5484d; } .exp-ic.csv { background:#64748b; }
+.exp-txt { flex:1; min-width:0; }
+.exp-t, .exp-s { display:block; }
+.exp-t { font-weight:600; font-size:16px; }
+.exp-s { color:var(--muted); font-size:13px; margin-top:2px; }
+.exp-end { flex:none; color:var(--muted); font-size:22px; width:22px; display:flex; justify-content:center; }
+.exp-end .q-spin { width:16px; height:16px; margin:0; border-width:2px; }
+.exp-row.err .exp-s { color:var(--danger); }
+.exp-row:disabled .exp-txt { opacity:.6; }
 .sync-ico { display:flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border:0; background:transparent; color:var(--accent); }
 .sync-ico svg { width:17px; height:17px; }
 .sync-ico .q-spin { width:13px; height:13px; margin:0; border-width:2px; vertical-align:0; }

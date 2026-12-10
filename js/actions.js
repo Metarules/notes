@@ -39,6 +39,9 @@ var ACTIONS = {
   loadStats: function () { loadStats(true); }, // значок «обновить» и смена своих дат — запрос заново
   statsOfflineInfo: function () { statsOfflineInfo(); },
   openCatOps: function (a) { openCatOps(a); },
+  openExport: function () { openExport(); },
+  closeExport: function () { closeExport(); },
+  expPick: function (a) { expPick(a); },
   loadCatOps: function () { loadCatOps(); },
   setLang: function () { setLang(); },
   setBackground: function () { setBackground(); }

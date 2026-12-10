@@ -152,8 +152,9 @@ el("lblShade").addEventListener("click", closeLabels);
 var LBL_SWIPE_CLOSE_PX = 90;    // насколько стянуть вниз, чтобы закрылась
 var LBL_SWIPE_FLICK = 0.6;      // …или скорость движения вниз, пикс./мс
 var LBL_TAP_SLOP_PX = 10;       // палец сдвинулся больше — это жест (прокрутка, смахивание), а не нажатие на метку
-(function () {
-  var panel = el("lblPanel"), y0 = 0, t0 = 0, dy = 0, drag = false, maybe = false, eatClick = false;
+// то же смахивание — у шторки выгрузки (export.js): panel — шторка, close — закрыть, onDrag — начали тянуть
+function bindSheetSwipe(panel, close, onDrag) {
+  var y0 = 0, t0 = 0, dy = 0, drag = false, maybe = false, eatClick = false;
   // после того как шторку тянули, отпускание пальца не должно выбрать метку, с которой начали тянуть
   panel.addEventListener("click", function (e) { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
   var x0 = 0, moved = false;
@@ -173,7 +174,7 @@ var LBL_TAP_SLOP_PX = 10;       // палец сдвинулся больше �
       if (dy < 6) { if (dy < -6) maybe = false; return; } // вверх — обычная прокрутка списка
       drag = true;
       panel.classList.add("dragging", "nopress");
-      if (document.activeElement === el("lblInput")) el("lblInput").blur(); // клавиатура не мешает тянуть
+      if (onDrag) onDrag();
     }
     e.preventDefault();
     panel.style.transform = "translateY(" + Math.max(0, dy) + "px)";
@@ -195,12 +196,15 @@ var LBL_TAP_SLOP_PX = 10;       // палец сдвинулся больше �
     var v = dy / Math.max(1, Date.now() - t0);
     if (dy > LBL_SWIPE_CLOSE_PX || v > LBL_SWIPE_FLICK) {
       panel.style.transform = "translateY(100%)";
-      setTimeout(closeLabels, 200);
+      setTimeout(close, 200);
     } else panel.style.transform = "";
   }
   panel.addEventListener("touchend", end, { passive: false });
   panel.addEventListener("touchcancel", end);
-})();
+}
+bindSheetSwipe(el("lblPanel"), closeLabels, function () {
+  if (document.activeElement === el("lblInput")) el("lblInput").blur(); // клавиатура не мешает тянуть
+});
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lbl.open) closeLabels(); });
 
 // ---------- метка в списках операций ----------
