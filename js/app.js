@@ -171,3 +171,8 @@ updateKindLabel();
 renderVersion();
 lastSize = { w: window.innerWidth, h: window.innerHeight };
 boot();
+
+// копия формы на устройстве (sw.js): на медленной связи страница открывается из неё, а не ждёт GitHub Pages
+if ("serviceWorker" in navigator) {
+  try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
+}
