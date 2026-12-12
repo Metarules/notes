@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- данные уходят только на сервер Apps Script; чужие скрипты, картинки и формы запрещены,
+       встроенные скрипты, обработчики onclick="…" и стили style="…" — тоже: даже если в текст из таблицы
+       проберётся код мимо esc(), браузер его не выполнит -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- пока стили не пришли, пустая страница — в цвет системной темы, а не белая -->
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Бюджет">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+  <link rel="icon" href="icons/icon-192.png?v=2">
+  <title>Бюджет</title>
+  <!-- тема — до отрисовки страницы, чтобы не мигала светлая; отдельным файлом: встроенные скрипты запрещены (CSP) -->
+  <script src="js/theme-init.js?v=155"></script>
+  <link rel="stylesheet" href="style.css?v=155">
+</head>
+<body>
+  <div id="loader" class="loader">
+    <!-- экран входа: значок и название приложения над подписью и кнопкой входа (как на других сайтах) -->
+    <div id="authHead" class="auth-head hidden"><img src="icons/logo.svg" class="auth-logo" alt=""><div class="auth-title" data-i18n="app.title">Budget</div></div>
+    <div class="spinner" id="spinner"></div>
+    <div id="loaderText" class="muted"></div>
+    <button id="retryBtn" class="link auto hidden" data-act="load" data-i18n="retry">Повторить</button>
+    <!-- вход через Google (auth.js) — второй способ доступа рядом с шорткатом; есть, только если задан GOOGLE_CLIENT_ID -->
+    <!-- кнопка в стиле Google (белая/тёмная с цветной «G»), как её рекомендует оформлять Google -->
+    <button id="googleBtn" class="gsi-btn hidden" data-act="googleSignIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span data-i18n="auth.google">Войти через Google</span></button>
+  </div>
+
+  <!-- прокручивается эта область, а не страница (см. .scroller в стилях); у неё же — неподвижный фон с котиками -->
+  <div id="scroller" class="scroller"><div class="scroll-bg">
+  <div id="app" class="wrap hidden">
+    <!-- у Истории и Настроек шапки нет: назад — системной «назад» встроенного Safari или свайпом от края (stats.js).
+         У Изменения шапка остаётся — видно, что правим существующую операцию, и её дату; отмена — тоже системной «назад» -->
+    <div id="editBar" class="editbar hidden">
+      <span class="title" data-i18n="edit.title">Изменение</span>
+      <!-- дата и время операции: «таблетка» — по нажатию системный выбор даты и времени (прозрачное поле поверх) -->
+      <label id="editWhenPill" class="when-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span id="editWhen"></span><input type="datetime-local" id="editWhenInput" class="when-input" aria-label="Дата и время операции" data-i18n-aria="edit.whenAria"></label>
+    </div>
+
+    <section id="view-add">
+      <div class="card">
+        <div id="amountField" class="amount-field">
+          <!-- сумма: своя клавиатура (keypad.js) вместо системной — у системной цифровой нет минуса.
+               Значение — в скрытом поле #amount (как раньше), на экране — знак, число и курсор в #amtView;
+               знак меняет «+/−» над клавиатурой. Долгое нажатие на поле — вставить из буфера -->
+          <input id="amount" type="hidden">
+          <!-- метка операции (labels.js): бирка на месте прежней кнопки «−»; касание — шторка выбора -->
+          <button id="labelBtn" class="lbl-btn" data-act="openLabels" aria-label="Метка" data-i18n-aria="lbl.aria"><svg class="tag-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="tag-fill" d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></button>
+          <div id="amtView" class="amt-view" role="textbox" aria-readonly="true"></div>
+          <!-- откуда трата: магазин из сообщения банка, мелко под суммой (sms.js, renderOpUi) -->
+          <span id="opSource" class="src" aria-live="polite"></span>
+          <button id="clearAmt" class="clear hidden" data-act="clearAmount" aria-label="Стереть сумму" data-i18n-aria="form.clearAria">✕</button>
+          <select id="currency" aria-hidden="true" tabindex="-1"></select>
+          <button id="curBtn" class="cur-btn" data-act="toggleCurPanel" aria-label="Валюта" data-i18n-aria="form.curAria" aria-haspopup="true" aria-expanded="false">…</button>
+        </div>
+        <div id="curPanel" class="cur-panel hidden" role="menu" aria-label="Выбор валюты" data-i18n-aria="form.curPanelAria"></div>
+        <div id="catGrid" class="grid"></div>
+        <!-- «Пропустить» — только когда от шортката пришло больше одной операции; номер операции — на «Сохранить» -->
+        <div class="save-row">
+          <!-- «Позже» / «Удалить» — во время разбора очереди (sms.js, skipOp); «Удалить» — только при изменении операции; удаляет сразу, вверху — «Удалено · Отменить» -->
+          <button class="btn del-btn hidden" id="delBtn" data-act="deleteEdited"><span data-i18n="delete">Удалить</span></button>
+          <button class="btn skip-btn hidden" id="skipBtn" data-act="skipOp"><span id="skipLbl">Позже</span></button>
+          <button class="btn" id="saveBtn" data-act="save" disabled>Сохранить</button>
+        </div>
+      </div>
+      <div id="navRow" class="navrow">
+        <button id="histLink" class="hist-link" data-act="navTo" data-arg="history">
+          <span data-i18n="nav.history">История</span><span class="chev" aria-hidden="true">›</span>
+        </button>
+        <div class="nav-right">
+          <!-- очередь операций от шортката (sms.js): значок-стопка с числом рядом с облачком «Нет связи». Нажатие — разобрать очередь (значок «вдавливается»), ещё раз — к пустой форме -->
+          <button id="opBadge" class="op-badge hidden" data-act="toggleOps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15V5a1 1 0 0 1 1-1h9"/><path d="M7 18V8a1 1 0 0 1 1-1h9"/><rect x="10" y="10" width="11" height="11" rx="2"/></svg><span id="opCount"></span></button>
+          <!-- «Нет связи»: значок с числом операций, ждущих отправки (queue.js). Нажатие — повторить и пояснить.
+               Живёт в нижней строке, а не плашкой над формой, чтобы форма не сдвигалась -->
+          <button id="netBadge" class="net-badge hidden" data-act="netRetry" aria-label="Нет связи" data-i18n-aria="net.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M18 18H7a4.5 4.5 0 0 1-.9-8.9 6 6 0 0 1 1.4-2.8"/><path d="M10.6 5.2A6 6 0 0 1 17.9 10a4 4 0 0 1 3 5.1"/></svg><span id="netCount"></span></button>
+          <button id="themeSwitch" class="theme-switch" role="switch" aria-checked="false" aria-label="Тёмная тема" data-i18n-aria="form.themeAria" data-act="toggleTheme">
+            <svg class="ico sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg class="ico moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+            <span class="knob" id="themeKnob" aria-hidden="true"></span>
+          </button>
+          <button id="settingsBtn" class="icon-btn" data-act="navTo" data-arg="settings" aria-label="Настройки" data-i18n-aria="settings.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="hidden">
+      <div class="card setlist">
+        <div class="setrow"><span data-i18n="set.lang">Язык</span>
+          <span class="sel-wrap"><select id="langSelect" class="set-select" data-change="setLang" aria-label="Язык" data-i18n-aria="set.lang"></select><span class="chev" aria-hidden="true">›</span></span>
+        </div>
+      </div>
+      <div class="card setlist">
+        <!-- фон экрана (theme.js): котики или ничего -->
+        <div class="setrow"><span data-i18n="set.bg">Фон</span>
+          <span class="sel-wrap"><select id="bgSelect" class="set-select" data-change="setBackground" aria-label="Фон" data-i18n-aria="set.bg">
+            <option value="cats" data-i18n="bg.cats">Котики</option>
+            <option value="none" data-i18n="bg.none">Нет</option>
+          </select><span class="chev" aria-hidden="true">›</span></span>
+        </div>
+        <div class="setrow" id="hapticsRow"><span data-i18n="set.haptics">Виброотклик</span>
+          <button id="hapticsSwitch" class="sw" role="switch" aria-checked="true" data-act="toggleHaptics" aria-label="Виброотклик" data-i18n-aria="set.haptics"><span class="sw-knob" aria-hidden="true"></span><input type="checkbox" switch class="hz" tabindex="-1" aria-hidden="true"></button>
+        </div>
+        <div class="setrow"><span data-i18n="set.sounds">Звуки</span>
+          <button id="soundsSwitch" class="sw" role="switch" aria-checked="true" data-act="toggleSounds" aria-label="Звуки" data-i18n-aria="set.sounds"><span class="sw-knob" aria-hidden="true"></span><input type="checkbox" switch class="hz" tabindex="-1" aria-hidden="true"></button>
+        </div>
+      </div>
+      <!-- как вошли: адрес Google или ключ шортката (auth.js, renderAccount) -->
+      <div id="acctCard" class="card setlist hidden">
+        <div class="setrow"><span data-i18n="set.access">Вход</span><span class="val acct-email" id="acctEmail"></span></div>
+        <button class="setrow danger-row" data-act="signOut"><span data-i18n="set.signOut">Выйти</span></button>
+      </div>
+      <div class="sect" data-i18n="set.about">О форме</div>
+      <div class="card setlist">
+        <!-- долгое нажатие на строку версии страницы — диагностика экрана (theme.js), отдельного пункта нет -->
+        <div class="setrow hold" id="verRow"><span data-i18n="set.pageVer">Версия страницы</span><span class="val" id="verPage"></span></div>
+        <div class="setrow"><span data-i18n="set.serverVer">Версия сервера</span><span class="val" id="verServer"></span></div>
+      </div>
+    </section>
+
+    <!-- операции одной категории за промежуток статистики (catops.js); назад — системной «назад» -->
+    <section id="view-cat" class="hidden">
+      <div class="cat-head" id="catHead"></div>
+      <div id="catList"></div>
+    </section>
+
+    <section id="view-history" class="hidden">
+      <div class="seg" role="tablist">
+        <button id="segOps" class="on" role="tab" data-act="showHistPane" data-arg="ops" data-i18n="seg.ops">Операции</button>
+        <button id="segStats" role="tab" data-act="showHistPane" data-arg="stats" data-i18n="seg.stats">Статистика</button>
+      </div>
+      <div id="paneOps">
+        <div id="historyList"></div>
+        <div id="histMore" class="hist-more"></div>
+      </div>
+      <div id="paneStats" class="hidden">
+        <div class="seg kinds" id="kindSeg" role="tablist">
+          <button data-k="p" class="on" data-act="setStatsKind" data-arg="p"></button>
+          <button data-k="m" data-act="setStatsKind" data-arg="m" data-i18n="kind.m">Месяц</button>
+          <button data-k="y" data-act="setStatsKind" data-arg="y" data-i18n="kind.y">Год</button>
+          <button data-k="c" data-act="setStatsKind" data-arg="c" data-i18n="kind.c">Даты</button>
+        </div>
+        <!-- строка периода: ‹ дата › по центру; по краям — значок состояния данных (слева, stats.js setStatsSync)
+             и «Выгрузить» (справа, export.js) одинаковой ширины, чтобы дата оставалась точно посередине -->
+        <div class="pnav" id="pNav">
+          <span id="statsSync" class="pnav-side stats-sync" role="status" aria-live="polite"></span>
+          <div class="pnav-mid">
+            <button id="pPrev" data-act="shiftStats" data-arg="-1" aria-label="Раньше" data-i18n-aria="stats.prevAria">‹</button>
+            <span class="lbl-wrap"><span class="lbl" id="pLabel"></span></span>
+            <button id="pNext" data-act="shiftStats" data-arg="1" aria-label="Позже" data-i18n-aria="stats.nextAria">›</button>
+          </div>
+          <button class="pnav-side exp-btn" data-act="openExport" aria-label="Выгрузить" data-i18n-aria="exp.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+        </div>
+        <div class="pdates hidden" id="pDates">
+          <label><span data-i18n="stats.from">С</span><input type="date" id="dFrom" data-change="loadStats"></label>
+          <label><span data-i18n="stats.to">По</span><input type="date" id="dTo" data-change="loadStats"></label>
+          <span id="statsSyncDates" class="stats-sync" role="status" aria-live="polite"></span>
+          <button class="exp-btn" data-act="openExport" aria-label="Выгрузить" data-i18n-aria="exp.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+        </div>
+        <div id="statsBody"></div>
+      </div>
+    </section>
+  </div>
+  </div></div>
+
+  <!-- своя цифровая клавиатура (keypad.js): поверх формы снизу, нарисована как системная iOS;
+       над «2» в полосе — «+/−», как в клавиатуре шортката; ✓ — спрятать -->
+  <div id="kbd" class="kbd" aria-hidden="true">
+    <div class="kbd-bar">
+      <span></span>
+      <button id="kbdSign" class="kbd-sign" data-act="kbdSign" aria-label="Сменить знак" data-i18n-aria="form.signAria">+/−</button>
+      <button class="kbd-done" data-act="kbdDone" aria-label="Готово" data-i18n-aria="kbd.done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
+    </div>
+    <div class="kbd-pad">
+      <div class="kbd-keys">
+        <button class="kk" data-act="kbdKey" data-arg="1"><span class="d">1</span><span class="l"></span></button>
+        <button class="kk" data-act="kbdKey" data-arg="2"><span class="d">2</span><span class="l">ABC</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="3"><span class="d">3</span><span class="l">DEF</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="4"><span class="d">4</span><span class="l">GHI</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="5"><span class="d">5</span><span class="l">JKL</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="6"><span class="d">6</span><span class="l">MNO</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="7"><span class="d">7</span><span class="l">PQRS</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="8"><span class="d">8</span><span class="l">TUV</span></button>
+        <button class="kk" data-act="kbdKey" data-arg="9"><span class="d">9</span><span class="l">WXYZ</span></button>
+        <button id="kbdDec" class="kk fn" data-act="kbdKey" data-arg="." aria-label="Запятая" data-i18n-aria="kbd.dec"><span class="d">,</span></button>
+        <button class="kk zero" data-act="kbdKey" data-arg="0"><span class="d">0</span></button>
+        <button id="kbdDel" class="kk fn" data-act="kbdDel" aria-label="Стереть" data-i18n-aria="kbd.del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- шторка выбора метки (labels.js): название или событие, недавние метки (выбранная — с галочкой, повторное касание снимает) -->
+  <div id="lblSheet" class="lbl-sheet hidden" aria-hidden="true">
+    <div id="lblShade" class="lbl-shade"></div>
+    <div id="lblPanel" class="lbl-panel" role="dialog" aria-labelledby="lblTitle">
+      <div class="lbl-grab" aria-hidden="true"></div>
+      <div class="lbl-head"><span></span><span id="lblTitle" class="ttl" data-i18n="lbl.title">Метка</span><button class="lbl-done" data-act="labelsDone" data-i18n="kbd.done">Готово</button></div>
+      <label class="lbl-field"><svg class="tag-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg><input id="lblInput" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Название или событие" data-i18n-ph="lbl.placeholder"></label>
+      <div id="lblRecentCap" class="lbl-cap" data-i18n="lbl.recent">Недавние</div>
+      <div id="lblList" class="lbl-list"></div>
+    </div>
+  </div>
+
+  <!-- шторка выгрузки статистики (export.js): промежуток, число операций, форматы; файл — в системное «Поделиться» -->
+  <div id="expSheet" class="lbl-sheet hidden" aria-hidden="true">
+    <div id="expShade" class="lbl-shade"></div>
+    <div id="expPanel" class="lbl-panel" role="dialog" aria-labelledby="expTitle">
+      <div class="lbl-grab" aria-hidden="true"></div>
+      <div class="lbl-head"><span></span><span id="expTitle" class="ttl" data-i18n="exp.title">Выгрузка</span><button class="lbl-done exp-cancel" data-act="closeExport" data-i18n="exp.cancel">Отмена</button></div>
+      <div id="expSub" class="exp-sub"></div>
+      <div id="expList" class="card exp-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- скрипты страницы: обычные (не модули), по порядку — app.js с запуском последним.
+       ?v= — номер релиза страницы: после обновления телефон не возьмёт старый файл из кэша -->
+  <script src="js/i18n.js?v=155"></script>
+  <script src="js/core.js?v=155"></script>
+  <script src="js/sounds.js?v=155"></script>
+  <script src="js/api.js?v=155"></script>
+  <script src="js/auth.js?v=155"></script>
+  <script src="js/parse.js?v=155"></script>
+  <script src="js/sms.js?v=155"></script>
+  <script src="js/theme.js?v=155"></script>
+  <script src="js/stats.js?v=155"></script>
+  <script src="js/layout.js?v=155"></script>
+  <script src="js/queue.js?v=155"></script>
+  <script src="js/form.js?v=155"></script>
+  <script src="js/keypad.js?v=155"></script>
+  <script src="js/labels.js?v=155"></script>
+  <script src="js/history.js?v=155"></script>
+  <script src="js/catops.js?v=155"></script>
+  <script src="js/export.js?v=155"></script>
+  <script src="js/actions.js?v=155"></script>
+  <script src="js/app.js?v=155"></script>
+</body>
+</html>
