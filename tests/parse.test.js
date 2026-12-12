@@ -26,6 +26,7 @@ var cases = [
   ["Оплата 99 EUR, комиссия 1 EUR. Остаток 500 EUR", -99, "EUR", null],
   ["Привет! Встречаемся в 18:30 у входа", null],
   ["Ваш код подтверждения: 482913", null],
+  ["https://www.redcross.org.rs/media/11052/nalogzauplatubaric.pdf", null],
 ];
 var fail = 0;
 cases.forEach(function (c) {

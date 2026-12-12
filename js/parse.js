@@ -104,7 +104,7 @@ var MERCHANT_AT = /(?:^|[\s(])(?:at|u|в|bei|en|@)\s+([A-ZА-ЯЁ0-9][^\n,;\/|]{
 // похоже ли на сообщение банка — по словам из сообщений банков (для подсказки «не получилось разобрать»
 // и для фильтра текста из буфера обмена)
 function looksLikeBankText(text) {
-  var s = String(text || "");
+  var s = withoutLinks(text);
   return /\bpla[cć]eno\b|kart\.?\s*br|raspolo/i.test(s) ||
     ((W_SPEND.test(s) || W_INCOME.test(s)) && (W_NOT_MERCHANT.test(s) || /\d/.test(s)));
 }
@@ -401,7 +401,9 @@ function learnFormat(text, form) {
 }
 
 // ---------- разбор ----------
-function cleanText(text) { return String(text || "").replace(/[  \t]+/g, " ").replace(/\r/g, "").trim(); }
+// ссылки и адреса почты убираем: в них бывают цифры и слова вроде «uplata» («…/nalogzauplatu.pdf»), а суммой они не бывают
+function withoutLinks(text) { return String(text || "").replace(/\b(?:https?:\/\/|www\.)\S+|\S+@\S+\.\S+/gi, " "); }
+function cleanText(text) { return withoutLinks(text).replace(/[  \t]+/g, " ").replace(/\r/g, "").trim(); }
 // остаток на счёте и всё после него — никогда не сумма траты и не магазин (Raspoloživo: …, Остаток: …)
 function withoutBalance(t) {
   var m = t.match(/(?:^|[\s\/|;.,(])(?:raspolo[žz]ivo|остаток|доступно|ostatok|balans|dostupno|balance|bal:|avail|saldo|stanje|verf[üu]gbar|disponible)/i);

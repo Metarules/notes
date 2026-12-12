@@ -318,7 +318,8 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .toast.err { background:var(--danger); color:#fff; }
 /* уведомление с кнопкой («Удалено · Отменить»): его можно нажать */
 .toast.act.show { pointer-events:auto; display:flex; align-items:center; gap:12px; }
-.toast-act { border:0; background:transparent; padding:6px 2px; margin:-6px -4px -6px 0; color:var(--accent); font:inherit; font-weight:600; white-space:nowrap; }
+.toast-txt { min-width:0; overflow-wrap:anywhere; }
+.toast-act { flex:none; border:0; background:transparent; padding:6px 2px; margin:-6px -4px -6px 0; color:var(--accent); font:inherit; font-weight:600; white-space:nowrap; }
 /* всё про отсутствие связи — жёлтым, как значок «Нет связи»: один цвет — один смысл */
 .toast.net { background:var(--warn-bg); color:var(--warn); }
 .net-text { color:var(--warn) !important; }

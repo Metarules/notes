@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 154;
+var PAGE_VERSION = 155;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "", label: "", labels: [],
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
@@ -73,7 +73,12 @@ var TOAST_MS = 2500, TOAST_SHORT_MS = 2000, TOAST_LONG_MS = 4000, TOAST_ERROR_MS
 // action — кнопка в уведомлении: { label, fn } («Удалено · Отменить»); нажатие на неё уведомление не прячет до действия
 function toast(text, kind, ms, action) {
   var t = el("toast"), cls = (kind === true ? " err" : kind === "net" ? " net" : "") + (action ? " act" : "");
-  t.textContent = text;
+  t.textContent = "";
+  // текст — отдельным блоком, который переносится даже посреди длинной ссылки: иначе кнопка уезжает за край экрана
+  var span = document.createElement("span");
+  span.className = "toast-txt";
+  span.textContent = text;
+  t.appendChild(span);
   if (action) {
     var b = document.createElement("button");
     b.className = "toast-act";
