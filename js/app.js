@@ -47,6 +47,8 @@ function cacheInit(part) {
 }
 
 // ---------- подстановка траты из очереди операций ----------
+var OP_FAIL_PREVIEW = 90;    // столько символов неразобранного сообщения видно в уведомлении
+var TOAST_FAIL_MS = 12000;   // уведомление с ним висит дольше обычного — его надо успеть прочитать
 // Вызывается сразу при открытии и ещё раз, когда пришли справочники: до этого могут быть
 // неизвестны валюты (общий формат СМС) и категории магазинов. Ввод пользователя не перезаписываем.
 function applyPrefill() {
@@ -58,8 +60,16 @@ function applyPrefill() {
     else if (state.loaded && !state.opFailShown && looksLikeBankText(state.opText)) {
       // подсказываем, только если это явно сообщение банка (например, банк поменял формат);
       // любой другой текст из буфера молча оставляет форму пустой
+      // показываем начало текста (видно, что это за сообщение) и даём его скопировать — чтобы разобраться или прислать
       state.opFailShown = true;
-      toast(t("form.smsFail"), false, TOAST_LONG_MS);
+      var txt = String(state.opText).replace(/\s+/g, " ").trim();
+      toast(t("form.smsFailText", { text: txt.length > OP_FAIL_PREVIEW ? txt.slice(0, OP_FAIL_PREVIEW) + "…" : txt }), false, TOAST_FAIL_MS, {
+        label: t("form.copy"),
+        fn: function () {
+          var done = function () { toast(t("form.copied")); };
+          try { navigator.clipboard.writeText(String(state.opText)).then(done, function () {}); } catch (e) {}
+        }
+      });
     }
   }
   if (!p) return;
