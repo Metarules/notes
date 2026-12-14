@@ -86,7 +86,8 @@ function refreshHistory() {
 }
 // Очередь уходит одним запросом (addMany, до SEND_BATCH операций): сервер пишет их подряд и отвечает по каждой.
 // sendingIds — операции, которые прямо сейчас уходят на сервер (для статуса «отправляется…»)
-var SEND_BATCH = 25, flushing = false, flushedCount = 0, sendingIds = [], flushSeq = 0;
+// flushAgain — пока пачка уходила, просили отправить ещё (сохранили следующую операцию): отправим сразу после ответа
+var SEND_BATCH = 25, flushing = false, flushAgain = false, flushedCount = 0, sendingIds = [], flushSeq = 0;
 var QUEUE_RETRY_MS = 15000; // сервер не ответил вовремя — через столько повторяем отправку (дублей не будет: id)
 // Сторож отправки: на iOS запрос, ушедший перед тем как страницу свернули, может так и не закончиться —
 // ни ответа, ни ошибки, ни срабатывания таймаута (keepalive-запрос не прерывается). Тогда очередь навсегда
@@ -107,14 +108,16 @@ function pruneOutbox(recent) {
 }
 // now — отправить сразу, даже если считаем, что связи нет (после «Сохранить» связь могла вернуться)
 function flushOutbox(now) {
-  if (flushing || (state.offline && !now) || navigator.onLine === false) return;
+  if (flushing) { flushAgain = true; return; } // разбор SMS подряд: следующая сохранена, пока первая ещё в пути
+  if ((state.offline && !now) || navigator.onLine === false) return;
   var items = outbox().filter(function (x) { return !x.error; }).slice(0, SEND_BATCH);
   if (!items.length) {
     if (flushedCount) { toast(tn("q.sent", flushedCount)); flushedCount = 0; }
     return;
   }
   flushing = true;
-  var seq = ++flushSeq, before = outbox().filter(function (x) { return !x.error; }).length;
+  flushAgain = false;
+  var seq = ++flushSeq;
   sendingIds = items.map(function (x) { return x.form.id; });
   var watchdog = setTimeout(function () {
     if (seq !== flushSeq || !flushing) return;
@@ -146,13 +149,18 @@ function flushOutbox(now) {
     if (full && full.recent) { state.recent = withOlder(full.recent); pruneOutbox(full.recent); }
     updateNetBar();
     refreshHistory();
-    // следующая пачка, если очередь была длиннее SEND_BATCH; без продвижения (ответ без результатов) — не по кругу
-    if (current && outbox().filter(function (x) { return !x.error; }).length < before) flushOutbox();
+    // дальше — то, что сохранили, пока пачка была в пути, и следующая пачка, если очередь была длиннее SEND_BATCH.
+    // Раньше сравнивали длину очереди «до» и «после» — и операции, добавленные за время запроса, оставались висеть.
+    // Без продвижения (ответ без результатов) и без новых — не по кругу.
+    var progressed = Object.keys(byId).length > 0, again = flushAgain;
+    flushAgain = false;
+    if (current && (progressed || again) && outbox().some(function (x) { return !x.error; })) flushOutbox();
     flushCancels();
   }, function (msg, kind) {
     clearTimeout(watchdog);
     if (seq !== flushSeq) return; // сторож уже отправил заново — этот запрос больше не в счёт
     flushing = false;
+    flushAgain = false; // всё неотправленное уйдёт следующей попыткой целиком
     var ids = sendingIds;
     sendingIds = [];
     // не ушли — теперь они «ждали связи»: когда отправятся, скажем об этом
