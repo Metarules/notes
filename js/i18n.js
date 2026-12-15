@@ -154,7 +154,6 @@ var I18N = {
   "q.cancelFailed": { ru: "Не удалось удалить на сервере: {msg}", en: "Couldn't delete on the server: {msg}", de: "Löschen auf dem Server fehlgeschlagen: {msg}", sr: "Brisanje na serveru nije uspelo: {msg}", es: "No se pudo eliminar en el servidor: {msg}" },
 
   // статистика; кнопки вида промежутка — короткие: на iPhone mini их четыре в одной строке
-  "kind.p": { ru: "С {n}-го", en: "From {nth}", de: "Ab {n}.", sr: "Od {n}.", es: "Desde {n}" },
   "kind.m": { ru: "Месяц", en: "Month", de: "Monat", sr: "Mesec", es: "Mes" },
   "kind.y": { ru: "Год", en: "Year", de: "Jahr", sr: "Godina", es: "Año" },
   "kind.c": { ru: "Даты", en: "Dates", de: "Zeitraum", sr: "Datumi", es: "Fechas" },
@@ -244,7 +243,6 @@ function tn(key, n, params) {
   return s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? p[k] : m; });
 }
 // английский порядковый: 1st, 2nd, 3rd, 20th
-function ordinalEn(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 
 // текст ошибки от сервера на языке страницы: по коду, иначе как прислал сервер
 function serverError(res) {

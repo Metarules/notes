@@ -93,7 +93,6 @@ function relocalize() {
   updateNetBar();
   refreshHistory();
   renderMore();
-  updateKindLabel();
   if (stats.pane === "stats" && !el("view-history").classList.contains("hidden")) loadStats();
   if (state.editing) renderEditWhen();
 }
