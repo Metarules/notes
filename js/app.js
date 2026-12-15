@@ -98,7 +98,6 @@ function applyData(data) {
   state.merchants = data.merchants || state.merchants || {};
   if (data.labels) state.labels = data.labels; // недавние метки (labels.js)
   state.todayKey = data.todayKey || state.todayKey || "";
-  if (data.periodStartDay) state.periodStartDay = data.periodStartDay;
   if (data.serverVersion) { state.serverVersion = data.serverVersion; renderVersion(); }
   applyLimits(data.limits);
   state.loaded = true;
@@ -124,7 +123,7 @@ function load() {
   el("netBadge").disabled = true;
   call("apiGetInitData", [], function (data) {
     el("netBadge").disabled = false;
-    cacheInit({ categories: data.categories, currencies: data.currencies, merchants: data.merchants || {}, labels: data.labels || [], recent: data.recent, todayKey: data.todayKey, periodStartDay: data.periodStartDay, limits: data.limits, serverVersion: data.serverVersion });
+    cacheInit({ categories: data.categories, currencies: data.currencies, merchants: data.merchants || {}, labels: data.labels || [], recent: data.recent, todayKey: data.todayKey, limits: data.limits, serverVersion: data.serverVersion });
     applyData(data);
     flushOutbox(); // связь есть — отправляем траты, отложенные без связи
     flushCancels(); // и удаляем на сервере то, что удалили, пока оно отправлялось
@@ -177,7 +176,6 @@ store("cmp", null); // сравнения со средним больше не�
 applyStaticI18n();
 renderLangSelect();
 setSaving(false);
-updateKindLabel();
 renderVersion();
 lastSize = { w: window.innerWidth, h: window.innerHeight };
 boot();

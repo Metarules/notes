@@ -3,11 +3,9 @@
 // ---------- экраны: ввод (основной) и история (переход — под «Сохранить», назад — системной «назад») ----------
 
 // ---------- статистика ----------
-// Вид промежутка: p — отчётный («С 20-го»), m — календарный месяц, y — год, c — свои даты.
+// Вид промежутка: m — календарный месяц (отчётный период), y — год, c — свои даты.
 // offset — сколько промежутков назад (0 — текущий); сравнить с прошлым — стрелкой ‹.
-var stats = { pane: "ops", kind: "p", offset: 0, cache: {}, seq: 0 };
-var PERIOD_START_DAY = 20; // до ответа сервера; сервер присылает своё значение (periodStartDay в init)
-function periodStartDay() { return state.periodStartDay || PERIOD_START_DAY; }
+var stats = { pane: "ops", kind: "m", offset: 0, cache: {}, seq: 0 };
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function mkd(y, m, d) { return new Date(y, m, d, 12); } // полдень — без сюрпризов с переводом часов
 function dkey(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
@@ -17,10 +15,6 @@ function addDays(d, n) { return mkd(d.getFullYear(), d.getMonth(), d.getDate() +
 function dayDiff(a, b) { return Math.round((b - a) / 86400000); }
 function rangeFor(kind, offset) {
   var t = todayD(), y = t.getFullYear(), m = t.getMonth();
-  if (kind === "p") {
-    var S = periodStartDay(), f = mkd(y, (t.getDate() >= S ? m : m - 1) + offset, S);
-    return { from: f, to: mkd(f.getFullYear(), f.getMonth() + 1, S - 1) };
-  }
   if (kind === "m") return { from: mkd(y, m + offset, 1), to: mkd(y, m + offset + 1, 0) };
   return { from: mkd(y + offset, 0, 1), to: mkd(y + offset, 11, 31) };
 }
@@ -54,17 +48,12 @@ function setStatsKind(k) {
   loadStats();
 }
 function shiftStats(n) { stats.offset = Math.min(0, stats.offset + n); loadStats(); }
-// кнопка отчётного промежутка: «С 20-го» / «From 20th» / «Ab 20.»
-function updateKindLabel() {
-  var n = periodStartDay();
-  el("kindSeg").querySelector('[data-k="p"]').textContent = t("kind.p", { n: n, nth: ordinalEn(n) });
-}
 // ---------- сохранённые цифры статистики ----------
 // Ответы сервера хранятся и на телефоне ("stats"): статистика открывается сразу с сохранёнными цифрами,
 // а свежие приходят фоном и тихо их заменяют (строка «Обновляется…» под периодом).
-// Отчётные периоды, месяцы и годы приходят все сразу одним запросом (statsAll): на сервере дорого само обращение
+// Месяцы и годы приходят все сразу одним запросом (statsAll): на сервере дорого само обращение
 // к таблице, а не число строк, поэтому один общий запрос вместо запроса на каждый период — и переключение
-// периодов (‹ ›, «С 20-го / Месяц / Год») после него мгновенное. «Свои даты» и периоды старше тех, что в общем
+// периодов (‹ ›, «Месяц / Год») после него мгновенное. «Свои даты» и периоды старше тех, что в общем
 // ответе, — отдельным запросом (apiGetStats).
 var STATS_KEEP = 150; // сколько промежутков помним на телефоне (общий ответ — около 50)
 function statsStore() { try { var o = JSON.parse(store("stats") || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
@@ -138,7 +127,6 @@ function preloadStatsAll() {
 // Без fresh (‹ ›, смена вида, смена языка) — показываем то, что уже есть, без нового запроса.
 function loadStats(fresh) {
   var k = stats.kind, r;
-  updateKindLabel();
   [].forEach.call(el("kindSeg").children, function (b) { b.classList.toggle("on", b.getAttribute("data-k") === k); });
   el("pNav").classList.toggle("hidden", k === "c");
   el("pDates").classList.toggle("hidden", k !== "c");
