@@ -29,7 +29,7 @@ var I18N = {
 
   "close": { ru: "Закрыть", en: "Close", de: "Schließen", sr: "Zatvori", es: "Cerrar" },
   "scan.title": { ru: "Сканировать чек", en: "Scan receipt", de: "Beleg scannen", sr: "Skeniraj račun", es: "Escanear recibo" },
-  "scan.hint": { ru: "Наведите на QR-код чека или сфотографируйте чек целиком", en: "Point at the receipt QR code or take a photo of the whole receipt", de: "Auf den QR-Code des Belegs richten oder den ganzen Beleg fotografieren", sr: "Usmerite na QR kod računa ili fotografišite ceo račun", es: "Apunta al código QR del recibo o fotografía el recibo entero" },
+  "scan.hint": { ru: "Наведите на QR-код чека или счёта либо сфотографируйте чек целиком", en: "Point at the QR code of the receipt or bill, or take a photo of the whole receipt", de: "Auf den QR-Code des Belegs oder der Rechnung richten oder den ganzen Beleg fotografieren", sr: "Usmerite na QR kod računa ili fotografišite ceo račun", es: "Apunta al código QR del recibo o de la factura, o fotografía el recibo entero" },
   "scan.noCamera": { ru: "Камера здесь недоступна — нажмите кнопку внизу, чтобы сфотографировать чек", en: "The camera isn't available here — tap the button below to take a photo of the receipt", de: "Die Kamera ist hier nicht verfügbar — tippe unten, um den Beleg zu fotografieren", sr: "Kamera ovde nije dostupna — dodirnite dugme ispod da fotografišete račun", es: "La cámara no está disponible aquí: toca el botón de abajo para fotografiar el recibo" },
   "scan.reading": { ru: "Читаю чек…", en: "Reading the receipt…", de: "Beleg wird gelesen…", sr: "Čitam račun…", es: "Leyendo el recibo…" },
   "scan.pick": { ru: "Выбрать фото", en: "Choose a photo", de: "Foto auswählen", sr: "Izaberi fotografiju", es: "Elegir foto" },

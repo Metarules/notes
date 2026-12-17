@@ -1,5 +1,5 @@
 // Сканирование чека: кнопка камеры слева над своей клавиатурой (на компьютере — в поле суммы).
-// Экран сканера — камера на весь экран: QR сербского фискального чека ловится сам, без нажатия; нет QR —
+// Экран сканера — камера на весь экран: QR сербского фискального чека или QR оплаты счёта ловится сам, без нажатия; нет QR —
 // большая кнопка снимает чек, и текст с фото распознаётся прямо на телефоне (Tesseract): фото никуда не уходит.
 // Можно выбрать готовое фото.
 // Что нашлось — заполняет обычную форму: сумма, магазин (строка под суммой), категория по магазину, дата покупки.
@@ -7,7 +7,9 @@
 // Разбор найденного — receipt.js.
 
 var SCAN_QR_EVERY_MS = 250;   // как часто ищем QR в кадре камеры
-var SCAN_QR_SIDE = 720;       // кадр для поиска QR уменьшаем до стольких точек по длинной стороне — быстрее
+var SCAN_QR_SIDE = 960;       // кадр для поиска QR уменьшаем до стольких точек по длинной стороне — быстрее
+                              // (QR оплаты счёта плотнее фискального — меньше нельзя)
+var OCR_NAME_CONF = 75;       // название магазина берём только из строк, распознанных с такой уверенностью (0–100)
 var SCAN_PHOTO_SIDE = 1600;   // фото для распознавания текста: длинная сторона (больше — дольше, точнее не станет)
 // open — экран сканера открыт; cam — на нём своя камера (на компьютере и без getUserMedia — только выбор фото)
 var scan = { open: false, cam: false, stream: null, timer: 0, busy: false, seq: 0, jsqr: null, torch: false };
@@ -116,13 +118,16 @@ function qrIn(canvas) {
   if (!window.jsQR) return "";
   var img = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
   var code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
-  return code && isSufUrl(code.data) ? code.data : ""; // чужие QR (реклама, сайт магазина) не трогаем
+  // фискальный чек или QR оплаты счёта; чужие QR (реклама, сайт магазина) не трогаем
+  return code && (isSufUrl(code.data) || isIpsQr(code.data)) ? code.data : "";
 }
+// годится ли найденный QR, чтобы заполнить форму (в QR счёта сумма может быть не указана)
+function qrUsable(url) { return isIpsQr(url) ? !!decodeIpsQr(url) : !!decodeSufUrl(url); }
 function findQrInVideo() {
   var v = el("scanVideo");
   if (scan.busy || !v.videoWidth || v.readyState < 2) return;
   var url = qrIn(toCanvas(v, v.videoWidth, v.videoHeight, SCAN_QR_SIDE));
-  if (url) onQr(url);
+  if (url && qrUsable(url)) onQr(url);
 }
 
 // большая кнопка: есть камера на странице — снимок кадра; нет — системная камера (поле выбора файла с capture)
@@ -158,17 +163,17 @@ function processImage(src, w, h) {
   var done = function () { readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); };
   loadJsQr(function () {
     var url = qrIn(toCanvas(src, w, h, SCAN_PHOTO_SIDE));
-    if (url) onQr(url); else done();
+    if (url && qrUsable(url)) onQr(url); else done(); // QR счёта без суммы — читаем текст фото
   });
 }
 function readPhoto(canvas) {
   var seq = scan.seq;
   setScanBusy(true);
   stopCamera(); // пока читаем — камера не нужна (и не греет телефон)
-  ocrRead(canvas, function (m) { if (seq === scan.seq) showOcrProgress(m); }).then(function (text) {
+  ocrRead(prepareForOcr(canvas), function (m) { if (seq === scan.seq) showOcrProgress(m); }).then(function (res) {
     if (seq !== scan.seq) return;
     setScanBusy(false);
-    var r = parseReceiptText(text);
+    var r = parseReceiptText(res.text, res.sure);
     if (!r.amount) {
       // суммы не нашли — остаёмся на сканере, можно переснять
       toast(t("scan.noAmount"), true, TOAST_LONG_MS);
@@ -224,19 +229,54 @@ function ocrWorker() {
   });
   return ocr.starting;
 }
-// текст с картинки; onProgress({ status, progress }) — для «Читаю чек… 40%»
+// Текст с картинки: { text, sure } — sure: только строки, распознанные уверенно (OCR_NAME_CONF), для названия магазина.
+// onProgress({ status, progress }) — для «Читаю чек… 40%»
 function ocrRead(canvas, onProgress) {
   clearTimeout(ocr.idle);
   ocr.onProgress = onProgress;
-  return ocrWorker().then(function (w) { return w.recognize(canvas); }).then(function (res) {
+  return ocrWorker().then(function (w) { return w.recognize(canvas, {}, { text: true, tsv: true }); }).then(function (res) {
     ocr.onProgress = null;
     ocrIdleLater();
-    return (res && res.data && res.data.text) || "";
+    var d = (res && res.data) || {};
+    return { text: d.text || "", sure: sureLines(d.tsv || "") };
   }, function (err) {
     ocr.onProgress = null;
     ocrIdleLater();
     throw err;
   });
+}
+// TSV Tesseract: слово на строку (level 5), с номером блока/абзаца/строки и уверенностью → строки со средней уверенностью
+function sureLines(tsv) {
+  var lines = {}, order = [];
+  String(tsv).split("\n").forEach(function (row) {
+    var c = row.split("\t");
+    if (c.length < 12 || c[0] !== "5" || !c[11].trim()) return;
+    var key = c[2] + "." + c[3] + "." + c[4], conf = Number(c[10]);
+    if (!lines[key]) { lines[key] = { words: [], conf: 0 }; order.push(key); }
+    lines[key].words.push(c[11]);
+    lines[key].conf += isFinite(conf) ? conf : 0;
+  });
+  return order.filter(function (k) { return lines[k].conf / lines[k].words.length >= OCR_NAME_CONF; })
+    .map(function (k) { return lines[k].words.join(" "); }).join("\n");
+}
+// Перед распознаванием: оттенки серого и растянутая контрастность (тень, желтоватая бумага, тусклый свет) —
+// так одно и то же фото читается заметно стабильнее
+function prepareForOcr(canvas) {
+  var ctx = canvas.getContext("2d"), img = ctx.getImageData(0, 0, canvas.width, canvas.height), d = img.data, n = d.length / 4;
+  var hist = new Array(256).fill(0), gray = new Uint8ClampedArray(n);
+  for (var i = 0; i < n; i++) { var g = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; gray[i] = g; hist[g]++; }
+  // границы — 2% самых тёмных и 2% самых светлых точек
+  var lo = 0, hi = 255, acc = 0, cut = n * 0.02;
+  while (lo < 255 && (acc += hist[lo]) < cut) lo++;
+  acc = 0;
+  while (hi > 0 && (acc += hist[hi]) < cut) hi--;
+  var k = hi > lo ? 255 / (hi - lo) : 1;
+  for (var j = 0; j < n; j++) {
+    var v = (gray[j] - lo) * k;
+    d[j * 4] = d[j * 4 + 1] = d[j * 4 + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
 }
 function ocrIdleLater() {
   clearTimeout(ocr.idle);
@@ -252,8 +292,17 @@ function showOcrProgress(m) {
   el("scanBusyText").textContent = t(reading ? "scan.reading" : "scan.preparing") + pct;
 }
 
+// QR оплаты счёта (Инфостан, EPS…): получатель, сумма и валюта — прямо из кода, без сервера
 // QR фискального чека: сумма, валюта и дата — сразу из самого QR; магазин — с сайта Налоговой, когда ответит сервер
 function onQr(url) {
+  if (isIpsQr(url)) {
+    var b = decodeIpsQr(url);
+    if (!b) return; // в QR счёта нет суммы — ищем дальше (можно снять фото)
+    haptic(2);
+    closeScan();
+    applyScan(b);
+    return;
+  }
   var r = decodeSufUrl(url);
   if (!r) return;
   haptic(2);
