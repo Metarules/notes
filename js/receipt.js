@@ -1,0 +1,166 @@
+// Чеки: QR сербского фискального чека и текст чека с фото → сумма, валюта, магазин, дата покупки.
+// Только разбор — без экрана (экран сканера — scan.js). Как и разбор СМС, всё разбирается здесь, на странице:
+// сервер только приносит данные с сайта Налоговой (apiScanQr) и текст, распознанный на фото (apiOcr).
+// Без lookbehind и прочих новинок — старый Safari.
+
+// ---------- QR сербского фискального чека ----------
+// В QR — адрес проверки на сайте Налоговой: https://suf.purs.gov.rs/v/?vl=<base64>. Сумма и время покупки есть
+// в самом vl (формат SUF): сумма — 8 байт с 25-го (little-endian, в десятитысячных долях динара), время — 8 байт
+// с 33-го (big-endian, миллисекунды), тип операции — байт 42 (0 — продажа, 1 — возврат). Поэтому сумма и дата
+// видны сразу, даже без связи; название магазина приносит сервер с сайта Налоговой.
+var SUF_RE = /^https?:\/\/suf\.purs\.gov\.rs\/v\/?\?(?:[^#\s]*&)?vl=([^&#\s]+)/i;
+var SUF_MIN_BYTES = 572, SUF_MAX_BYTES = 848; // длина vl по описанию формата
+var SUF_FIRST_MS = Date.UTC(2021, 0, 1);       // раньше электронной фискализации чеков не было
+function isSufUrl(s) { return SUF_RE.test(String(s || "").trim()); }
+// { amount, currencyId: "RSD", at } или null; amount < 0 — покупка, > 0 — возврат
+function decodeSufUrl(url) {
+  var m = SUF_RE.exec(String(url || "").trim());
+  if (!m) return null;
+  var bin;
+  try { bin = atob(decodeURIComponent(m[1])); } catch (e) { return null; } // «+» в vl — часть base64, а не пробел
+  if (bin.length < SUF_MIN_BYTES || bin.length > SUF_MAX_BYTES) return null;
+  function b(o) { return bin.charCodeAt(o) & 255; }
+  function u32le(o) { return b(o) + b(o + 1) * 256 + b(o + 2) * 65536 + b(o + 3) * 16777216; }
+  function u32be(o) { return b(o) * 16777216 + b(o + 1) * 65536 + b(o + 2) * 256 + b(o + 3); }
+  var amount = Math.round((u32le(25) + u32le(29) * 4294967296) / 100) / 100;
+  var ms = u32be(33) * 4294967296 + u32be(37);
+  if (!(amount > 0) || !(ms >= SUF_FIRST_MS) || ms > Date.now() + 86400000) return null;
+  return { amount: b(42) === 1 ? amount : -amount, currencyId: "RSD", at: new Date(ms).toISOString() };
+}
+
+// ---------- текст чека с фото ----------
+// Итог чека: строка со словом «итого» на любом из языков. Сильные слова (к оплате, zu zahlen, za uplatu…) важнее
+// общих (total, ukupno, summe). Строки с налогом, скидкой, сдачей, наличными — не итог.
+var R_TOTAL_STRONG = /(za uplatu|za pla[cć]anje|ukupno za pla[cć]anje|ukupan iznos|укупан износ|к оплате|итого к оплате|amount due|balance due|grand total|total to pay|zu zahlen|endbetrag|gesamtbetrag|importe total|total a pagar|totale complessivo|à payer|do zap[lł]aty|k úhradě|fizetendő|ödenecek)/i;
+var R_TOTAL = /(ukupno|укупно|итого|итог|всего|total|summe|gesamt|betrag|totale|razem|suma|celkem|összesen|toplam|σύνολο|spolu)/i;
+var R_NOT_TOTAL = /(sub\s?-?total|zwischensumme|me[dđ]uzbir|међузбир|pdv|ндс|ддс|mwst|\bust\b|\bvat\b|\btax|porez|порез|\btva\b|\biva\b|\bbtw\b|\bdph\b|áfa|\bptu\b|\bkdv\b|rabat|popust|попуст|discount|rabatt|скидк|kusur|кусур|povra[cć]aj|change|rückgeld|wechselgeld|сдача|gotovina|готовина|наличн|\bcash\b|\bbar\b|gegeben|primljeno|uplaćeno|tip\b|trinkgeld|artikal|артикал|items?\b|stavk|kom\b)/i;
+var R_REFUND = /(refundacij|рефундациј|povra[cć]aj robe|возврат|refund|storno|rückerstattung)/i;
+
+// валюта: сначала явная (символ или код рядом с суммой, где угодно в чеке), иначе — по признакам страны чека
+var RCPT_CUR_WORDS = { "ft": "HUF", "kč": "CZK", "kc": "CZK", "zł": "PLN", "zl": "PLN", "km": "BAM", "lei": "RON", "fr": "CHF", "chf": "CHF", "tl": "TRY", "€": "EUR", "eur": "EUR", "euro": "EUR", "rsd": "RSD", "din": "RSD", "дин": "RSD", "динара": "RSD", "dinara": "RSD" };
+// признаки страны → валюта (каждый признак — +1; явная валюта весит больше, RCPT_EXPLICIT_W)
+var RCPT_SIGNS = [
+  ["RSD", /(\bpfr\b|\bпфр\b|\besir\b|\bесир\b|fiskalni ra[cč]un|фискални рачун|\+381|beograd|београд|novi sad|нови сад|\bniš\b|\bниш\b|kragujevac|subotica)/i],
+  ["EUR", /(\bikof\b|\bjikr\b|\+382|podgorica|crna gora|\boib\b|\bjir\b|\bzki\b|\+385|\+386|\bmwst\b|\+43\b|\+49\b|\+33\b|\+39\b|\+34\b|\+30\b|\+31\b|\+32\b|\+351|\+352|\+353|\+356|\+357|\+358|\+359|\+370|\+371|\+372|\+421|\btva\b|\bbtw\b|φπα|\bддс\b)/i],
+  ["CHF", /(\+41\b|schweiz|suisse|svizzera|zürich|z[uü]rich|genève|gen[eè]ve|\bbasel\b)/i],
+  ["HUF", /(\báfa\b|összesen|fizetendő|\+36\b|budapest|nyugta)/i],
+  ["CZK", /(\+420|celkem|praha|účtenka|k úhradě)/i],
+  ["PLN", /(\bptu\b|razem|do zap[lł]aty|\+48\b|paragon fiskalny|warszawa|krak[oó]w)/i],
+  ["BAM", /(\bjib\b|\+387|sarajevo|banja luka)/i],
+  ["GBP", /(\+44\b|£|\blondon\b)/i],
+  ["RUB", /(\bинн\b|кассовый чек|\bитог\b|\+7[\s(]|москва|санкт-петербург)/i],
+  ["TRY", /(\bkdv\b|\+90\b|toplam|istanbul|i̇stanbul|ankara)/i],
+  ["MKD", /(\+389|скопје|skopje)/i]
+];
+var RCPT_EXPLICIT_W = 3;
+// Магазин: строки шапки чека, которые точно не название (ИНН, касса, адрес, телефон, сайт…)
+var R_NOT_NAME = /(\bpib\b|\bпиб\b|\bpfr\b|\bпфр\b|\besir\b|\bесир\b|kasir|касир|кассир|ra[cč]un|рачун|fiskal|фискал|\btel\b|\bтел\b|phone|www\.|https?:|@|\bul\.|ulica|улица|bulevar|булевар|\bstr\.|stra(ß|ss)e|\bvia\b|\brue\b|avenue|\bинн\b|\bкпп\b|кассовый|чек\b|receipt|beleg|rechnung|quittung|\bvat\b|\bmwst\b|\bdatum\b|\bdate\b|\bвреме\b|\bvreme\b|\btime\b)/i;
+var RCPT_HEAD_LINES = 8; // название ищем только в шапке чека
+var RCPT_MAX_AGE_MS = 60 * 86400000; // дата старше — скорее ошибка распознавания (сервер тоже не берёт старше 60 дней)
+
+function receiptLines(text) {
+  return String(text || "").replace(/\r/g, "").split("\n").map(function (l) { return l.replace(/[  \t]+/g, " ").trim(); }).filter(Boolean);
+}
+// число итога в строке i (или в следующей, если распознавание перенесло его): последнее число строки
+function totalInLine(lines, i) {
+  var ns = numbersIn(lines[i]);
+  if (ns.length) return ns[ns.length - 1];
+  var next = lines[i + 1] || "";
+  if (next && !R_TOTAL.test(next) && !R_NOT_TOTAL.test(next)) {
+    var nn = numbersIn(next);
+    if (nn.length) return nn[nn.length - 1];
+  }
+  return null;
+}
+function receiptTotal(lines) {
+  var best = null;
+  lines.forEach(function (l, i) {
+    var strong = R_TOTAL_STRONG.test(l);
+    if (!strong && !R_TOTAL.test(l)) return;
+    if (!strong && R_NOT_TOTAL.test(l)) return;
+    if (strong && /pdv|порез|porez|ндс|mwst|tax/i.test(l)) return; // «Укупан износ пореза» — налог, не итог
+    var n = totalInLine(lines, i);
+    if (!n) return;
+    var score = (strong ? 4 : 2) + (/[.,]\d{2}$/.test(n.text) ? 1 : 0);
+    if (!best || score > best.score || score === best.score && n.value > best.value) best = { score: score, value: n.value };
+  });
+  if (best) return best.value;
+  // слова «итого» не нашлось — самая большая сумма с копейками (обычно это и есть итог)
+  var max = 0;
+  lines.forEach(function (l) {
+    if (R_NOT_TOTAL.test(l)) return;
+    numbersIn(l).forEach(function (n) { if (/[.,]\d{2}$/.test(n.text) && n.value > max) max = n.value; });
+  });
+  return max;
+}
+function receiptCurrency(text, lines) {
+  var score = {};
+  function add(code, w) { if (code) score[code] = (score[code] || 0) + w; }
+  lines.forEach(function (l) {
+    numbersIn(l).forEach(function (n) {
+      var c = curNear(l, n);
+      if (c) add(c.code, RCPT_EXPLICIT_W);
+      else {
+        // слова, которых нет в общем списке валют (Ft, Kč, zł, KM…), — только рядом с суммой
+        var after = l.slice(n.end).match(/^\s?([^\s\d.,;:\/()]{1,6})/), before = l.slice(0, n.start).match(/([^\s\d.,;:\/()]{1,6})\s?$/);
+        [after && after[1], before && before[1]].forEach(function (w) {
+          w = String(w || "").toLowerCase().replace(/\.$/, "");
+          if (Object.prototype.hasOwnProperty.call(RCPT_CUR_WORDS, w)) add(RCPT_CUR_WORDS[w], RCPT_EXPLICIT_W);
+        });
+      }
+    });
+  });
+  if (/€/.test(text)) add("EUR", RCPT_EXPLICIT_W);
+  RCPT_SIGNS.forEach(function (s) { if (s[1].test(text)) add(s[0], 1); });
+  // Швейцария тоже пишет MwSt — её признаки важнее
+  if (score.CHF && score.EUR && score.CHF >= 1) score.EUR -= 1;
+  var codes = Object.keys(score).filter(function (c) { return score[c] > 0; }).sort(function (a, b) { return score[b] - score[a]; });
+  if (!codes.length || codes.length > 1 && score[codes[1]] === score[codes[0]]) return "";
+  return codes[0];
+}
+// название: сначала знакомый магазин (или его сеть), который встречается в тексте; иначе — первая подходящая строка шапки
+function receiptMerchant(text, lines) {
+  var up = " " + String(text).toUpperCase().replace(/\s+/g, " ") + " ", best = "";
+  function has(name) { return name.length >= MERCHANT_WORD_MIN && up.indexOf(" " + name + " ") > -1; }
+  Object.keys(state.merchants || {}).forEach(function (k) { if (k.length > best.length && has(k)) best = k; });
+  if (!best) Object.keys(merchantIndex().chains).forEach(function (c) { if (c.length > best.length && has(c)) best = c; });
+  if (best) return best;
+  var head = lines.slice(0, RCPT_HEAD_LINES), loc = "";
+  // сербский фискальный чек: «1108934-Roda Megamarket 345» — номер и название места продажи
+  head.some(function (l) { var m = l.match(/^\d{5,}\s*-\s*(.+)$/); if (m && merchantLike(m[1])) { loc = m[1]; return true; } return false; });
+  if (loc) return cutName(loc);
+  var name = "";
+  head.some(function (l) {
+    if (R_NOT_NAME.test(l) || R_TOTAL.test(l) || /\d{3,}/.test(l)) return false;
+    if (!merchantLike(l)) return false;
+    name = l;
+    return true;
+  });
+  return cutName(name);
+}
+function cutName(s) { return String(s || "").replace(/[*=_|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MERCHANT_MAX); }
+// дата и время покупки из текста: «15.12.2026 12:41», «15.12.26.», «2026-12-15 12:41:07»; только если не в будущем
+// и не старше RCPT_MAX_AGE_MS
+function receiptDate(text) {
+  var t = String(text), d = null, m;
+  if ((m = t.match(/\b(\d{1,2})[.\/](\d{1,2})[.\/](\d{4}|\d{2})\b/))) d = { y: Number(m[3].length === 2 ? "20" + m[3] : m[3]), mo: Number(m[2]), d: Number(m[1]), at: m.index + m[0].length };
+  else if ((m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) d = { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]), at: m.index + m[0].length };
+  if (!d || d.mo < 1 || d.mo > 12 || d.d < 1 || d.d > 31) return "";
+  var tm = t.slice(d.at, d.at + 40).match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/) || t.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);
+  var dt = new Date(d.y, d.mo - 1, d.d, tm ? Number(tm[1]) : 12, tm ? Number(tm[2]) : 0, tm && tm[3] ? Number(tm[3]) : 0);
+  var now = Date.now();
+  if (dt.getMonth() !== d.mo - 1 || dt.getTime() > now + 60000 || dt.getTime() < now - RCPT_MAX_AGE_MS) return "";
+  return dt.toISOString();
+}
+// { amount, currencyId, merchant, at } — что не нашлось, пустое; amount < 0 — покупка
+function parseReceiptText(text) {
+  var lines = receiptLines(text);
+  if (!lines.length) return { amount: 0, currencyId: "", merchant: "", at: "" };
+  var joined = lines.join("\n"), total = receiptTotal(lines);
+  return {
+    amount: total ? (R_REFUND.test(joined) ? total : -total) : 0,
+    currencyId: receiptCurrency(joined, lines),
+    merchant: receiptMerchant(joined, lines),
+    at: receiptDate(joined)
+  };
+}

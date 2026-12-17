@@ -45,6 +45,7 @@ function openKbd() {
   el("kbd").classList.add("open");
   el("kbd").setAttribute("aria-hidden", "false");
   el("amountField").classList.add("kbd-on");
+  el("kbdScan").classList.toggle("off", !!state.editing); // чек сканируют только в новую операцию
   document.documentElement.classList.add("kbd-open");
   renderAmount();
   renderKbdSign();
