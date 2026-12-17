@@ -225,6 +225,7 @@ function save() {
     // возвращается к прежнему виду и показываем причину.
     setSaving(false);
     cancelEdit();
+    if (ed.op && ed.op.merchant) rememberMerchant(ed.op.merchant, form.categoryId); // поменяли категорию — магазин её запомнит
     var old = showEditLocally(ed, form);
     pendingEdits++;
     toast(savedText(form), false, TOAST_SHORT_MS);
@@ -248,6 +249,7 @@ function save() {
   }
   var p = state.prefill || {};
   form.merchant = p.merchant || "";
+  rememberMerchant(form.merchant, form.categoryId);
   var scanned = !!p.scan;
   // операция из сообщения банка: запоминаем, где в нём сумма и магазин, — следующие такие разберутся точно (parse.js)
   var srcText = state.opMode ? state.opText : p.text;
