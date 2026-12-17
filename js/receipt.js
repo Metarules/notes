@@ -8,10 +8,12 @@
 // в самом vl (формат SUF): сумма — 8 байт с 25-го (little-endian, в десятитысячных долях динара), время — 8 байт
 // с 33-го (big-endian, миллисекунды), тип операции — байт 42 (0 — продажа, 1 — возврат). Поэтому сумма и дата
 // видны сразу, даже без связи; название магазина приносит сервер с сайта Налоговой.
-var SUF_RE = /^https?:\/\/suf\.purs\.gov\.rs\/v\/?\?(?:[^#\s]*&)?vl=([^&#\s]+)/i;
+// Кассы пишут адрес и с портом («https://suf.purs.gov.rs:443/v/?vl=…») — принимаем оба, серверу отдаём без порта (sufUrl)
+var SUF_RE = /^https?:\/\/suf\.purs\.gov\.rs(?::443)?\/v\/?\?(?:[^#\s]*&)?vl=([^&#\s]+)/i;
 var SUF_MIN_BYTES = 572, SUF_MAX_BYTES = 848; // длина vl по описанию формата
 var SUF_FIRST_MS = Date.UTC(2021, 0, 1);       // раньше электронной фискализации чеков не было
 function isSufUrl(s) { return SUF_RE.test(String(s || "").trim()); }
+function sufUrl(s) { return String(s || "").trim().replace(/^https?:\/\/suf\.purs\.gov\.rs(?::443)?\//i, "https://suf.purs.gov.rs/"); }
 // { amount, currencyId: "RSD", at } или null; amount < 0 — покупка, > 0 — возврат
 function decodeSufUrl(url) {
   var m = SUF_RE.exec(String(url || "").trim());
