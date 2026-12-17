@@ -127,6 +127,17 @@ function merchantCategory(merchant) {
   var ix = merchantIndex(), chain = merchantChain(key), word = merchantWord(chain);
   return chain && ix.chains[chain] ? pickCategory(ix.chains[chain]) : word && ix.words[word] ? pickCategory(ix.words[word]) : "";
 }
+// Магазин только что сохранили с категорией — запоминаем сразу (сервер записывает то же в лист Merchants, но справочники
+// страница берёт с сервера только при открытии): следующий чек, счёт или СМС того же магазина получит категорию
+// и в этот же раз. Новый объект — чтобы указатель сетей (merchantIndex) пересчитался.
+function rememberMerchant(merchant, categoryId) {
+  var key = normalizeMerchant(merchant);
+  if (!key || !categoryId || String(state.merchants[key]) === String(categoryId)) return;
+  var m = Object.assign({}, state.merchants);
+  m[key] = String(categoryId);
+  state.merchants = m;
+  if (typeof cacheInit === "function") cacheInit({ merchants: m }); // и в справочники на телефоне — до ответа сервера при следующем открытии
+}
 // название сети: слова до первого слова с цифрами (номер магазина, кассы, адреса); цифры и знаки в начале пропускаем.
 // «BENU APOTEKA 768» → «BENU APOTEKA», «MAXI 112 BEOGRAD» → «MAXI», «213 - MAXI 756» → «MAXI», «DECATHLON P-2585 BEOGR» → «DECATHLON»
 function merchantChain(key) {
