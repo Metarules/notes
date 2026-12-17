@@ -22,8 +22,8 @@
   <link rel="icon" href="icons/icon-192.png?v=2">
   <title>Бюджет</title>
   <!-- тема — до отрисовки страницы, чтобы не мигала светлая; отдельным файлом: встроенные скрипты запрещены (CSP) -->
-  <script src="js/theme-init.js?v=157"></script>
-  <link rel="stylesheet" href="style.css?v=157">
+  <script src="js/theme-init.js?v=158"></script>
+  <link rel="stylesheet" href="style.css?v=158">
 </head>
 <body>
   <div id="loader" class="loader">
@@ -60,6 +60,8 @@
           <div id="amtView" class="amt-view" role="textbox" aria-readonly="true"></div>
           <!-- откуда трата: магазин из сообщения банка, мелко под суммой (sms.js, renderOpUi) -->
           <span id="opSource" class="src" aria-live="polite"></span>
+          <!-- компьютер: камера чека — здесь, пока сумма пустая (своей клавиатуры на компьютере нет) -->
+          <button id="scanDesk" class="scan-desk hidden" data-act="openScan" aria-label="Сканировать чек" data-i18n-aria="scan.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
           <button id="clearAmt" class="clear hidden" data-act="clearAmount" aria-label="Стереть сумму" data-i18n-aria="form.clearAria">✕</button>
           <select id="currency" aria-hidden="true" tabindex="-1"></select>
           <button id="curBtn" class="cur-btn" data-act="toggleCurPanel" aria-label="Валюта" data-i18n-aria="form.curAria" aria-haspopup="true" aria-expanded="false">…</button>
@@ -172,11 +174,28 @@
   </div>
   </div></div>
 
+  <!-- сканер чека (scan.js): камера на весь экран; QR фискального чека ловится сам, большая кнопка — снимок для распознавания текста -->
+  <div id="scan" class="scan hidden" role="dialog" aria-modal="true" aria-label="Сканировать чек" data-i18n-aria="scan.title">
+    <video id="scanVideo" class="scan-video" playsinline muted autoplay></video>
+    <div class="scan-frame" aria-hidden="true"></div>
+    <button class="scan-close" data-act="closeScan" aria-label="Закрыть" data-i18n-aria="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p id="scanHint" class="scan-hint"></p>
+    <div id="scanBusy" class="scan-busy hidden" role="status"><span class="spinner"></span><span data-i18n="scan.reading">Читаю чек…</span></div>
+    <div class="scan-bar">
+      <button class="scan-side" data-act="scanPick" aria-label="Выбрать фото" data-i18n-aria="scan.pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></button>
+      <button id="scanShot" class="scan-shot" data-act="scanShot" aria-label="Сфотографировать чек" data-i18n-aria="scan.shot"><span></span></button>
+      <button id="scanTorch" class="scan-side hidden" data-act="scanTorch" aria-label="Фонарик" data-i18n-aria="scan.torch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v5l-2 3v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10L7 7z"/><path d="M12 13v3"/></svg></button>
+    </div>
+  </div>
+  <input type="file" id="scanFile" class="sr" accept="image/*" tabindex="-1" aria-hidden="true">
+  <input type="file" id="scanCam" class="sr" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+
   <!-- своя цифровая клавиатура (keypad.js): поверх формы снизу, нарисована как системная iOS;
        над «2» в полосе — «+/−», как в клавиатуре шортката; ✓ — спрятать -->
   <div id="kbd" class="kbd" aria-hidden="true">
     <div class="kbd-bar">
-      <span></span>
+      <!-- сканировать чек (scan.js): камера слева, как в клавиатуре сканера банковской карты -->
+      <button id="kbdScan" class="kbd-scan" data-act="openScan" aria-label="Сканировать чек" data-i18n-aria="scan.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
       <button id="kbdSign" class="kbd-sign" data-act="kbdSign" aria-label="Сменить знак" data-i18n-aria="form.signAria">+/−</button>
       <button class="kbd-done" data-act="kbdDone" aria-label="Готово" data-i18n-aria="kbd.done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
     </div>
@@ -225,24 +244,26 @@
 
   <!-- скрипты страницы: обычные (не модули), по порядку — app.js с запуском последним.
        ?v= — номер релиза страницы: после обновления телефон не возьмёт старый файл из кэша -->
-  <script src="js/i18n.js?v=157"></script>
-  <script src="js/core.js?v=157"></script>
-  <script src="js/sounds.js?v=157"></script>
-  <script src="js/api.js?v=157"></script>
-  <script src="js/auth.js?v=157"></script>
-  <script src="js/parse.js?v=157"></script>
-  <script src="js/sms.js?v=157"></script>
-  <script src="js/theme.js?v=157"></script>
-  <script src="js/stats.js?v=157"></script>
-  <script src="js/layout.js?v=157"></script>
-  <script src="js/queue.js?v=157"></script>
-  <script src="js/form.js?v=157"></script>
-  <script src="js/keypad.js?v=157"></script>
-  <script src="js/labels.js?v=157"></script>
-  <script src="js/history.js?v=157"></script>
-  <script src="js/catops.js?v=157"></script>
-  <script src="js/export.js?v=157"></script>
-  <script src="js/actions.js?v=157"></script>
-  <script src="js/app.js?v=157"></script>
+  <script src="js/i18n.js?v=158"></script>
+  <script src="js/core.js?v=158"></script>
+  <script src="js/sounds.js?v=158"></script>
+  <script src="js/api.js?v=158"></script>
+  <script src="js/auth.js?v=158"></script>
+  <script src="js/parse.js?v=158"></script>
+  <script src="js/receipt.js?v=158"></script>
+  <script src="js/sms.js?v=158"></script>
+  <script src="js/theme.js?v=158"></script>
+  <script src="js/stats.js?v=158"></script>
+  <script src="js/layout.js?v=158"></script>
+  <script src="js/queue.js?v=158"></script>
+  <script src="js/form.js?v=158"></script>
+  <script src="js/keypad.js?v=158"></script>
+  <script src="js/labels.js?v=158"></script>
+  <script src="js/scan.js?v=158"></script>
+  <script src="js/history.js?v=158"></script>
+  <script src="js/catops.js?v=158"></script>
+  <script src="js/export.js?v=158"></script>
+  <script src="js/actions.js?v=158"></script>
+  <script src="js/app.js?v=158"></script>
 </body>
 </html>

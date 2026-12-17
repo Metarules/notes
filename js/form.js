@@ -62,7 +62,21 @@ function renderCurrencies(selected) {
   }).join("");
   sel.disabled = false;
   sel.classList.remove("loading");
+  if (state.noCur) sel.value = ""; // валюта чека не нашлась — остаётся невыбранной, пока не выберут
   syncCurBtn();
+}
+// Валюта не выбрана (чек без валюты, scan.js): вместо кода — «Валюта», «Сохранить» ждёт выбора.
+// off — снова выбрана: та же, что у последней сохранённой операции (как у новой формы).
+function setNoCurrency(on) {
+  state.noCur = !!on;
+  if (on) el("currency").value = "";
+  else if (!el("currency").value) {
+    var c = store("currency");
+    el("currency").value = state.currencies.indexOf(c) > -1 ? c : state.currencies.indexOf("RSD") > -1 ? "RSD" : (state.currencies[0] || "");
+  }
+  el("curBtn").classList.toggle("nocur", state.noCur);
+  syncCurBtn();
+  updateSaveBtn();
 }
 
 // ---------- выбор валюты: крупная панель вместо системного списка ----------
@@ -81,11 +95,13 @@ function curFlagHtml(c) {
 // Значение хранится в скрытом <select id="currency"> — остальной код читает его как раньше.
 function syncCurBtn() {
   var sel = el("currency"), b = el("curBtn");
-  b.innerHTML = sel.disabled || !sel.value ? "…" : curFlagHtml(sel.value) + esc(sel.value) + '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var caret = '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  b.innerHTML = sel.disabled ? "…" : state.noCur ? '<span class="cur-ph">' + esc(t("form.curPick")) + "</span>" + caret
+    : !sel.value ? "…" : curFlagHtml(sel.value) + esc(sel.value) + caret;
   b.disabled = sel.disabled;
 }
 function setCurrency(c) {
-  if (state.currencies.indexOf(c) > -1) el("currency").value = c;
+  if (state.currencies.indexOf(c) > -1) { el("currency").value = c; if (state.noCur) { setNoCurrency(false); return; } }
   syncCurBtn();
 }
 // список валют не ниже CUR_PANEL_MIN_ROWS строк, даже на низком экране; CUR_PANEL_PAD — отступы панели сверху и снизу (padding в CSS)
@@ -142,6 +158,7 @@ function resetForm() {
   updateClear();
   pickCategory("");
   setLabel("");
+  if (state.noCur) setNoCurrency(false);
   state.prefill = null;
   state.wantCurrency = "";
   formChanged();
@@ -156,7 +173,13 @@ function clearUrl() {
 }
 
 // крестик в поле суммы: стирает только сумму и открывает клавиатуру
-function updateClear() { el("clearAmt").classList.toggle("hidden", !el("amount").value); renderAmount(); updateSaveBtn(); }
+function updateClear() {
+  el("clearAmt").classList.toggle("hidden", !el("amount").value);
+  // компьютер: камера чека — в поле суммы, пока сумма пустая (на месте крестика; на телефоне она над своей клавиатурой)
+  el("scanDesk").classList.toggle("hidden", !!el("amount").value || !!state.editing);
+  renderAmount();
+  updateSaveBtn();
+}
 function clearAmount() {
   el("amount").value = "";
   updateClear();
@@ -173,6 +196,7 @@ function readForm() {
   if (!amount) { toast(t("form.enterAmount"), true); openKbd(); return null; }
   if (!state.loaded) { toast(t("form.dictLoading"), true); return null; }
   if (!state.categoryId) { toast(t("form.pickCategory"), true); return null; }
+  if (state.noCur || !el("currency").value) { toast(t("form.pickCurrency"), true); toggleCurPanel(); return null; }
   var f = { amount: state.sign * Math.abs(amount), currencyId: el("currency").value, categoryId: state.categoryId };
   // метка (labels.js): у новой — только если есть; при изменении — всегда, пустая убирает прежнюю
   if (state.label || state.editing) f.label = state.label;
@@ -224,6 +248,7 @@ function save() {
   }
   var p = state.prefill || {};
   form.merchant = p.merchant || "";
+  var scanned = !!p.scan;
   // операция из сообщения банка: запоминаем, где в нём сумма и магазин, — следующие такие разберутся точно (parse.js)
   var srcText = state.opMode ? state.opText : p.text;
   if (srcText) learnFormat(srcText, form);
@@ -234,7 +259,8 @@ function save() {
   // а отправка идёт в фоне. id — защита от дублей (сервер помнит его в столбце «ID»),
   // время — момент нажатия «Сохранить»: так операция из очереди получит время покупки.
   form.id = newId();
-  form.at = new Date().toISOString();
+  // чек (scan.js) знает время покупки — операция ложится в тот день, а не в день ввода
+  form.at = scanned && p.at ? p.at : new Date().toISOString();
   var offline = navigator.onLine === false;
   enqueue(form, offline);
   store("currency", form.currencyId);

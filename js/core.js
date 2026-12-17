@@ -6,10 +6,10 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 157;
+var PAGE_VERSION = 158;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "", label: "", labels: [],
-  loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false };
+  loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false, noCur: false };
 
 function el(id) { return document.getElementById(id); }
 // прокручивается не страница, а область #scroller (см. стили): наверх — её, сколько прокручено — у неё
@@ -129,5 +129,5 @@ function amountValue() {
   var n = raw ? parseNumber(raw) : NaN; // "1 234,50", "1,234.56" и т.п. — так же, как в разборе СМС
   return isFinite(n) && n !== 0 ? Math.abs(n) : 0;
 }
-function formReady() { return state.loaded && !!state.categoryId && amountValue() > 0; }
+function formReady() { return state.loaded && !!state.categoryId && amountValue() > 0 && !state.noCur; }
 function updateSaveBtn() { el("saveBtn").disabled = saving || !formReady(); }

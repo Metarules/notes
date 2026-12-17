@@ -461,3 +461,35 @@ html[data-theme="dark"] { --lbl:#a78bfa; --lbl-soft:#2a2340; }
 .lbl-rename svg { width:20px; height:20px; }
 /* шторка в режиме переименования: идёт запрос — «Готово» приглушено */
 .lbl-panel.busy .lbl-done { opacity:.4; pointer-events:none; }
+
+/* ---------- сканер чека (scan.js) ---------- */
+.kbd-scan { justify-self:start; width:56px; display:flex; align-items:center; justify-content:center; }
+.kbd-scan svg { width:25px; height:25px; }
+.kbd-scan.off { visibility:hidden; }
+.amount-field .scan-desk { flex:0 0 44px; border:0; background:transparent; color:var(--accent); padding:0; display:flex; align-items:center; justify-content:center; }
+.amount-field .scan-desk svg { width:22px; height:22px; }
+html:not(.desk) .amount-field .scan-desk { display:none; }
+/* валюта не выбрана (чек без валюты) */
+.amount-field .cur-btn .cur-ph { color:var(--muted); }
+.scan { position:fixed; inset:0; z-index:19; background:#000; color:#fff; overflow:hidden; -webkit-user-select:none; user-select:none; }
+.scan-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.scan-frame { position:absolute; left:50%; top:44%; width:min(62vw, 260px); aspect-ratio:1; transform:translate(-50%, -50%); border-radius:18px;
+  box-shadow:0 0 0 2px rgba(255,255,255,.85), 0 0 0 100vmax rgba(0,0,0,.35); pointer-events:none; }
+.scan.nocam .scan-frame, .scan.nocam .scan-shot, .scan.nocam .scan-bar .scan-side { visibility:hidden; }
+.scan-close { position:absolute; left:14px; top:calc(10px + env(safe-area-inset-top)); width:44px; height:44px; border:0; border-radius:22px; padding:0;
+  background:rgba(0,0,0,.45); color:#fff; display:flex; align-items:center; justify-content:center; z-index:2; }
+.scan-close svg { width:20px; height:20px; }
+.scan-hint { position:absolute; left:70px; right:70px; top:calc(14px + env(safe-area-inset-top)); margin:0; text-align:center; font-size:15px; line-height:1.35;
+  text-shadow:0 1px 3px rgba(0,0,0,.7); }
+.scan-busy { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(0,0,0,.6); font-size:16px; z-index:1; }
+.scan-busy .spinner { border-color:rgba(255,255,255,.3); border-top-color:#fff; }
+.scan-bar { position:absolute; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-around;
+  padding:22px 30px calc(26px + env(safe-area-inset-bottom)); background:rgba(0,0,0,.55); z-index:2; }
+.scan-side { width:52px; height:52px; border:0; border-radius:12px; padding:0; background:rgba(255,255,255,.18); color:#fff; display:flex; align-items:center; justify-content:center; }
+.scan-side svg { width:26px; height:26px; }
+.scan-side.on { background:#fff; color:#000; }
+.scan-side.hidden { display:flex !important; visibility:hidden; } /* фонарика нет — кнопка съёмки остаётся по центру */
+.scan-shot { width:76px; height:76px; border-radius:50%; border:4px solid #fff; background:transparent; padding:4px; }
+.scan-shot span { display:block; width:100%; height:100%; border-radius:50%; background:#fff; }
+.scan-shot:active span { background:#d1d5db; }
+.scan-shot:disabled { opacity:.5; }

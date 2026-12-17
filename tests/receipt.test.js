@@ -1,0 +1,34 @@
+// Проверка разбора чеков: node tests/receipt.test.js (тексты выдуманные, QR — пример из открытой библиотеки разбора SUF)
+var fs = require("fs"), vm = require("vm");
+var ctx = { state: { currencies: ["RSD", "EUR", "USD", "HUF", "CHF"], merchants: { "MAXI 112 BEOGRAD": "food" } },
+  store: function () { return null; }, console: console, Date: Date, JSON: JSON, Math: Math, atob: atob };
+vm.createContext(ctx);
+["js/parse.js", "js/receipt.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(f, "utf8"), ctx); });
+var fail = 0;
+function check(name, got, want) {
+  var ok = Object.keys(want).every(function (k) { return want[k] === got[k]; });
+  if (!ok) fail++;
+  console.log((ok ? "ok   " : "FAIL ") + name + "\n      → " + JSON.stringify(got));
+}
+var d = new Date(Date.now() - 3 * 86400000), dd = ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + d.getFullYear();
+check("сербский фискальный (текст с сайта)", ctx.parseReceiptText([
+  "============ ФИСКАЛНИ РАЧУН ============", "101670560", "MERCATOR-S", "1108934-Roda Megamarket 345", "ВИЗАНТИЈСКИ БУЛЕВАР 1", "Ниш-Медијана",
+  "Касир: 1011902", "BANANA KG (Е)", "199,99 1,482 296,39", "----", "Укупан износ: 829,12", "Платна картица: 829,12",
+  "Ознака Име Стопа Порез", "Е С-ПДВ 10,00% 75,37", "Укупан износ пореза: 75,37", "ПФР време: " + dd + ". 14:51:57"].join("\n")),
+  { amount: -829.12, currencyId: "RSD", merchant: "Roda Megamarket 345" });
+check("венское кафе без валюты", ctx.parseReceiptText(["Café Sperl", "Gumpendorfer Straße 11", "1060 Wien", "Tel +43 1 5864158",
+  "1 Melange 5,40", "1 Sachertorte 6,90", "1 Wasser 0,00", "Summe 18,40", "MwSt 10% 1,67", "Bar 20,00", "Rückgeld 1,60"].join("\n")),
+  { amount: -18.4, currencyId: "EUR", merchant: "Café Sperl" });
+check("явная валюта EUR", ctx.parseReceiptText(["PIZZERIA DA MARIO", "Via Roma 5", "TOTALE EURO 32,50", "IVA 22% 5,86"].join("\n")),
+  { amount: -32.5, currencyId: "EUR", merchant: "PIZZERIA DA MARIO" });
+check("знакомый магазин", ctx.parseReceiptText(["Delhaize Serbia", "MAXI 112 BEOGRAD", "UKUPNO 1.245,90", "Gotovina 2.000,00"].join("\n")),
+  { amount: -1245.9, currencyId: "RSD", merchant: "MAXI 112 BEOGRAD" });
+check("венгрия Ft", ctx.parseReceiptText(["SPAR Magyarország", "Összesen: 4 590 Ft"].join("\n")),
+  { amount: -4590, currencyId: "HUF" });
+check("ничего про страну", ctx.parseReceiptText(["Coffee Corner", "Latte 3.50", "TOTAL 3.50"].join("\n")),
+  { amount: -3.5, currencyId: "" });
+check("дата " + dd, ctx.parseReceiptText(["Shop", "Datum: " + dd + " 18:22", "Total 10,00 EUR"].join("\n")), { amount: -10, currencyId: "EUR" });
+var q = ctx.decodeSufUrl("https://suf.purs.gov.rs/v/?vl=A1ZCTUhYOVNYVzZVQlBaTzCyKwEA%2FmgAAMDh5AAAAAAAAAABhXchESoAAAAP3tYiO2%2BdI6Z5y2v4eC5wJTxirHDeiB1hqaKpgb%2FGvUy6yLkMNgZNqKxLqR40mK2cAfqZmKQ3%2BuCcTbec%2BQ3%2F9YY5EhTDP5HxDNhG%2FugU849FmvrVzP0sKecosSNL10dFtlH8Wgor2A2DDs8sHlmfmpokJnVcm24b%2BCz2bSCSl3HtzGRJ1w4Sw9hhdzsQ4WuPo%2FMEGMlmV8a%2Ffc7X05cWsDCHZoA5uPNWfN%2Bre8%2By5JETDJgRwNDFipYIdh0k62TMp5P0%2FzbCueIJJjas5IxAS9iIdpoTAIIl3eKwUZUWvEwtbGz5nkz52hw5%2Bmg50Uczx1SRifYq%2FEDt79xNkcceS0llpMyNdQ12TSYyL0UjMNymgGX4WPajSzPkQuFBcGLB%2BNLOn2AKLPJXa3B8b87eESXrcIbilNXS3zyr3eg4DIqcTVLXwHwcSh1WDmWKI2TFSu%2Bc6iORB11ln1kYbsEsuCoUegxRJR3RW4%2BkQz45%2Bbm4O5qWTCkDlZ73XHATWPn%2BpPfHP2Fh0Y0QK8gGxNiqrdbob3u0l8uaxKcEDaX%2F4HXnhMezvLEEwBNgWXDMn29uWYx9SWEvPrxV%2FLsIULQbE%2FlcvPeYIla63NhCyuEuGLIlwB2p%2B9O8x7sxD53fTMC7EKKRFUV13WBJS2N5%2BLUh33joYo8Qrc%2BNV2CqrtChYTftFukoKbQvCUKOYYIW0%2FA%3D");
+check("QR SUF", q || {}, { amount: -1500, currencyId: "RSD" });
+check("не SUF", { r: ctx.decodeSufUrl("https://example.com/?vl=abc") }, { r: null });
+if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");
