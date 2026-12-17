@@ -28,6 +28,29 @@ function decodeSufUrl(url) {
   return { amount: b(42) === 1 ? amount : -amount, currencyId: "RSD", at: new Date(ms).toISOString() };
 }
 
+// ---------- QR для оплаты счёта (NBS IPS QR) ----------
+// На счетах в Сербии (Инфостан, EPS, телефон, налоги) — QR для оплаты по стандарту Народного банка:
+// «K:PR|V:01|C:1|R:<счёт>|N:<получатель, переносы строк — адрес>|I:RSD3596,13|P:<плательщик>|SF:…|S:<назначение>|RO:…».
+// Берём получателя (первая строка N — название), сумму и валюту (I). Плательщика (P — имя и адрес) не трогаем.
+var IPS_RE = /^K:(PR|PT|PK|EK)\|/;
+function isIpsQr(s) { return IPS_RE.test(String(s || "").trim()); }
+// { amount, currencyId, merchant, at: "" } или null (суммы в коде нет — тоже null: заполнять нечего)
+function decodeIpsQr(text) {
+  var s = String(text || "").trim();
+  if (!IPS_RE.test(s)) return null;
+  var f = {};
+  s.split("|").forEach(function (part) {
+    var i = part.indexOf(":");
+    if (i > 0) f[part.slice(0, i).trim().toUpperCase()] = part.slice(i + 1);
+  });
+  var m = /^([A-Z]{3})\s*(\d+(?:,\d{1,2})?)$/.exec(String(f.I || "").trim());
+  if (!m) return null;
+  var amount = Number(m[2].replace(",", "."));
+  if (!(amount > 0)) return null;
+  var name = String(f.N || "").split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
+  return { amount: -amount, currencyId: m[1], merchant: name.slice(0, MERCHANT_MAX), at: "" };
+}
+
 // ---------- текст чека с фото ----------
 // Итог чека: строка со словом «итого» на любом из языков. Сильные слова (к оплате, zu zahlen, za uplatu…) важнее
 // общих (total, ukupno, summe). Строки с налогом, скидкой, сдачей, наличными — не итог.
@@ -152,15 +175,17 @@ function receiptDate(text) {
   if (dt.getMonth() !== d.mo - 1 || dt.getTime() > now + 60000 || dt.getTime() < now - RCPT_MAX_AGE_MS) return "";
   return dt.toISOString();
 }
-// { amount, currencyId, merchant, at } — что не нашлось, пустое; amount < 0 — покупка
-function parseReceiptText(text) {
+// { amount, currencyId, merchant, at } — что не нашлось, пустое; amount < 0 — покупка.
+// nameText — только уверенно распознанные строки (scan.js): название ищем в них — лучше без названия, чем с кривым
+function parseReceiptText(text, nameText) {
   var lines = receiptLines(text);
   if (!lines.length) return { amount: 0, currencyId: "", merchant: "", at: "" };
   var joined = lines.join("\n"), total = receiptTotal(lines);
+  var nameLines = nameText == null ? lines : receiptLines(nameText);
   return {
     amount: total ? (R_REFUND.test(joined) ? total : -total) : 0,
     currencyId: receiptCurrency(joined, lines),
-    merchant: receiptMerchant(joined, lines),
+    merchant: nameLines.length ? receiptMerchant(nameLines.join("\n"), nameLines) : "",
     at: receiptDate(joined)
   };
 }
