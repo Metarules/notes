@@ -25,8 +25,7 @@ var API = {
   apiSignOut: function () { return { fn: "signOut" }; },
   apiPeriodOps: function (from, to) { return { fn: "periodOps", from: from, to: to }; },
   apiPdf: function (html) { return { fn: "pdf", html: html }; },
-  apiScanQr: function (url) { return { fn: "scanQr", url: url }; }, // магазин фискального чека с сайта Налоговой (scan.js)
-  apiOcr: function (image) { return { fn: "ocr", image: image }; }    // текст фото чека (JPEG в base64)
+  apiScanQr: function (url) { return { fn: "scanQr", url: url }; } // магазин фискального чека с сайта Налоговой (scan.js)
 };
 
 function isApiUrl(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(u || "")); }

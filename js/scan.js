@@ -1,14 +1,14 @@
 // Сканирование чека: кнопка камеры слева над своей клавиатурой (на компьютере — в поле суммы).
 // Экран сканера — камера на весь экран: QR сербского фискального чека ловится сам, без нажатия; нет QR —
-// большая кнопка снимает чек, и текст с фото распознаёт сервер (OCR Google Drive). Можно выбрать готовое фото.
+// большая кнопка снимает чек, и текст с фото распознаётся прямо на телефоне (Tesseract): фото никуда не уходит.
+// Можно выбрать готовое фото.
 // Что нашлось — заполняет обычную форму: сумма, магазин (строка под суммой), категория по магазину, дата покупки.
 // Валюты в чеке не нашлось и угадать не по чему — поле валюты пустое («Валюта»), «Сохранить» ждёт выбора.
 // Разбор найденного — receipt.js.
 
 var SCAN_QR_EVERY_MS = 250;   // как часто ищем QR в кадре камеры
 var SCAN_QR_SIDE = 720;       // кадр для поиска QR уменьшаем до стольких точек по длинной стороне — быстрее
-var SCAN_PHOTO_SIDE = 1600;   // фото для распознавания текста: длинная сторона (больше — дольше отправка, точнее не станет)
-var SCAN_JPEG_Q = 0.82;
+var SCAN_PHOTO_SIDE = 1600;   // фото для распознавания текста: длинная сторона (больше — дольше, точнее не станет)
 // open — экран сканера открыт; cam — на нём своя камера (на компьютере и без getUserMedia — только выбор фото)
 var scan = { open: false, cam: false, stream: null, timer: 0, busy: false, seq: 0, jsqr: null, torch: false };
 
@@ -23,7 +23,7 @@ function loadJsQr(cb) {
   var s = document.createElement("script");
   s.src = "js/vendor/jsqr.js?v=" + PAGE_VERSION;
   s.onload = function () { var l = scan.jsqr; scan.jsqr = null; l.forEach(function (f) { f(); }); };
-  // не загрузился — QR не ищем, но фото по-прежнему распознаётся на сервере (qrIn без jsQR ничего не находит)
+  // не загрузился — QR не ищем, но текст фото по-прежнему распознаётся (qrIn без jsQR ничего не находит)
   s.onerror = function () { var l = scan.jsqr; scan.jsqr = null; s.remove(); l.forEach(function (f) { f(); }); };
   document.head.appendChild(s);
 }
@@ -100,6 +100,7 @@ function scanTorch() {
 }
 function setScanBusy(on) {
   scan.busy = !!on;
+  if (on) el("scanBusyText").textContent = t("scan.reading");
   el("scanBusy").classList.toggle("hidden", !on);
   el("scanShot").disabled = !!on;
 }
@@ -152,7 +153,7 @@ function scanFilePicked(input) {
     scanRetry();
   });
 }
-// снимок: сначала QR (точнее и мгновенно), иначе — текст фото на сервер
+// снимок: сначала QR (точнее и мгновенно), иначе — распознавание текста фото
 function processImage(src, w, h) {
   var done = function () { readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); };
   loadJsQr(function () {
@@ -161,15 +162,13 @@ function processImage(src, w, h) {
   });
 }
 function readPhoto(canvas) {
-  if (navigator.onLine === false) { toast(t("scan.needNet"), "net", TOAST_LONG_MS); scanRetry(); return; }
-  var b64 = canvas.toDataURL("image/jpeg", SCAN_JPEG_Q).replace(/^data:image\/jpeg;base64,/, "");
   var seq = scan.seq;
   setScanBusy(true);
-  stopCamera(); // пока сервер читает — камера не нужна (и не греет телефон)
-  call("apiOcr", [b64], function (res) {
+  stopCamera(); // пока читаем — камера не нужна (и не греет телефон)
+  ocrRead(canvas, function (m) { if (seq === scan.seq) showOcrProgress(m); }).then(function (text) {
     if (seq !== scan.seq) return;
     setScanBusy(false);
-    var r = parseReceiptText(res && res.text);
+    var r = parseReceiptText(text);
     if (!r.amount) {
       // суммы не нашли — остаёмся на сканере, можно переснять
       toast(t("scan.noAmount"), true, TOAST_LONG_MS);
@@ -178,13 +177,81 @@ function readPhoto(canvas) {
     }
     closeScan();
     applyScan(r);
-  }, function (msg, kind) {
+  }, function () {
     if (seq !== scan.seq) return;
     setScanBusy(false);
-    toast(kind === "network" ? t("scan.needNet") : msg, kind === "network" ? "net" : true, TOAST_LONG_MS);
+    // не скачались файлы распознавания (первый раз без связи) — или распознавание сломалось
+    var net = !ocr.ready && navigator.onLine === false;
+    toast(t(net ? "scan.needNet" : "scan.ocrFailed"), net ? "net" : true, TOAST_LONG_MS);
     scanRetry();
   });
 }
+
+// ---------- распознавание текста на телефоне (Tesseract, js/vendor/tesseract) ----------
+// Файлы (≈7 МБ: программа и данные сербского — латиница и кириллица) скачиваются при первом распознавании,
+// потом берутся из памяти телефона. Распознаёт отдельный поток (worker), страница при этом не замирает;
+// без дела дольше OCR_IDLE_MS — поток закрываем, чтобы не держать память.
+var OCR_LANGS = ["srp_latn", "srp"];
+var OCR_IDLE_MS = 60000;
+var ocr = { worker: null, starting: null, idle: 0, ready: false, onProgress: null };
+function vendorUrl(p) { return new URL("js/vendor/tesseract/" + p, location.href).href; }
+function ocrWorker() {
+  if (ocr.worker) return Promise.resolve(ocr.worker);
+  if (ocr.starting) return ocr.starting;
+  ocr.starting = new Promise(function (resolve, reject) {
+    if (window.Tesseract) { resolve(); return; }
+    var s = document.createElement("script");
+    s.src = vendorUrl("tesseract.min.js?v=" + PAGE_VERSION);
+    s.onload = resolve;
+    s.onerror = function () { s.remove(); reject(new Error("tesseract.min.js")); };
+    document.head.appendChild(s);
+  }).then(function () {
+    return window.Tesseract.createWorker(OCR_LANGS, 1, {
+      workerPath: vendorUrl("worker.min.js?v=" + PAGE_VERSION),
+      corePath: vendorUrl("").replace(/\/$/, ""),
+      langPath: vendorUrl("lang").replace(/\/$/, ""),
+      workerBlobURL: false, // защита страницы (CSP) не пускает поток из blob:
+      logger: function (m) { if (ocr.onProgress) ocr.onProgress(m); }
+    });
+  }).then(function (w) {
+    ocr.worker = w;
+    ocr.ready = true;
+    ocr.starting = null;
+    return w;
+  }, function (err) {
+    ocr.starting = null;
+    throw err;
+  });
+  return ocr.starting;
+}
+// текст с картинки; onProgress({ status, progress }) — для «Читаю чек… 40%»
+function ocrRead(canvas, onProgress) {
+  clearTimeout(ocr.idle);
+  ocr.onProgress = onProgress;
+  return ocrWorker().then(function (w) { return w.recognize(canvas); }).then(function (res) {
+    ocr.onProgress = null;
+    ocrIdleLater();
+    return (res && res.data && res.data.text) || "";
+  }, function (err) {
+    ocr.onProgress = null;
+    ocrIdleLater();
+    throw err;
+  });
+}
+function ocrIdleLater() {
+  clearTimeout(ocr.idle);
+  ocr.idle = setTimeout(function () {
+    var w = ocr.worker;
+    ocr.worker = null;
+    if (w) w.terminate();
+  }, OCR_IDLE_MS);
+}
+// подпись под крутилкой: сначала «Готовлю распознавание…» (скачивание и запуск), потом «Читаю чек… N%»
+function showOcrProgress(m) {
+  var reading = m && m.status === "recognizing text", pct = m && m.progress > 0 && m.progress < 1 ? " " + Math.round(m.progress * 100) + "%" : "";
+  el("scanBusyText").textContent = t(reading ? "scan.reading" : "scan.preparing") + pct;
+}
+
 // QR фискального чека: сумма, валюта и дата — сразу из самого QR; магазин — с сайта Налоговой, когда ответит сервер
 function onQr(url) {
   var r = decodeSufUrl(url);
