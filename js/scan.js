@@ -9,6 +9,7 @@
 var SCAN_QR_EVERY_MS = 250;   // как часто ищем QR в кадре камеры
 var SCAN_QR_SIDE = 960;       // кадр для поиска QR уменьшаем до стольких точек по длинной стороне — быстрее
                               // (QR оплаты счёта плотнее фискального — меньше нельзя)
+var SCAN_QR_SIZES = [960, 1280, 720]; // размеры для поиска QR на снимке (готовое фото, кнопка съёмки)
 var OCR_NAME_CONF = 75;       // название магазина берём только из строк, распознанных с такой уверенностью (0–100)
 var SCAN_PHOTO_SIDE = 1600;   // фото для распознавания текста: длинная сторона (больше — дольше, точнее не станет)
 // open — экран сканера открыт; cam — на нём своя камера (на компьютере и без getUserMedia — только выбор фото)
@@ -162,7 +163,9 @@ function scanFilePicked(input) {
 function processImage(src, w, h) {
   var done = function () { readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); };
   loadJsQr(function () {
-    var url = qrIn(toCanvas(src, w, h, SCAN_PHOTO_SIDE));
+    // QR ищем в нескольких размерах: плотный QR на большом снимке jsQR иногда не находит, а на уменьшенном — находит
+    var url = "";
+    SCAN_QR_SIZES.some(function (side) { url = qrIn(toCanvas(src, w, h, side)); return url && qrUsable(url); });
     if (url && qrUsable(url)) onQr(url); else done(); // QR счёта без суммы — читаем текст фото
   });
 }
@@ -309,7 +312,7 @@ function onQr(url) {
   closeScan();
   r.merchant = "";
   var id = applyScan(r);
-  call("apiScanQr", [url], function (res) {
+  call("apiScanQr", [sufUrl(url)], function (res) {
     var p = state.prefill;
     if (!p || p.scan !== id || !res || !res.merchant) return; // форму уже сохранили или заменили
     p.merchant = res.merchant;
