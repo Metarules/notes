@@ -165,6 +165,39 @@ function toCanvas(src, w, h, side) {
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   return c;
 }
+// кнопка «из буфера» на экране сканера: картинка чека (поделились из приложения Lidl → Copy) или ссылка на чек.
+// Читаем буфер прямо в нажатии — iOS разрешает только так (и покажет свой пузырь «Вставить»)
+function scanPaste() {
+  var forItems = itv.scanTarget;
+  function text(s) {
+    s = String(s || "").trim();
+    var suf = s.split(/\s+/).filter(isSufUrl)[0], link = receiptLinkOf(s);
+    if (!(suf && decodeSufUrl(suf)) && !link) { toast(t("scan.pasteNone"), false, TOAST_LONG_MS); return; }
+    closeScan();
+    if (forItems) { itemsPasted(s); return; }
+    if (suf) onQr(sufUrl(suf)); else resolveReceiptLink(link, onQr);
+  }
+  function fail(err) { toast(t("scan.pasteNone") + (err && err.name === "NotAllowedError" ? " (" + err.name + ")" : ""), false, TOAST_LONG_MS); }
+  try {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      navigator.clipboard.read().then(function (items) {
+        var img = null, txt = null;
+        (items || []).forEach(function (it) {
+          (it.types || []).forEach(function (tp) {
+            if (!img && /^image\//.test(tp)) img = it.getType(tp);
+            else if (!txt && tp === "text/plain") txt = it.getType(tp);
+          });
+        });
+        if (img) return img.then(function (b) { itv.scanTarget = forItems; scanBlob(b); });
+        if (txt) return txt.then(function (b) { return b.text(); }).then(text);
+        fail();
+      }).catch(fail);
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.readText) { navigator.clipboard.readText().then(text, fail); return; }
+  } catch (e) {}
+  fail();
+}
 // кусок картинки (sx, sy, sw × sh) → canvas не больше side по длинной стороне
 function cropCanvas(src, sx, sy, sw, sh, side) {
   var k = Math.min(1, side / Math.max(sw, sh)), c = document.createElement("canvas");
