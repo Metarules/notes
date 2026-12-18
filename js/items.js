@@ -444,8 +444,12 @@ function resolveReceiptLink(link, onSuf) {
 }
 // на компьютере — ⌘V / Ctrl+V прямо на экране позиций
 document.addEventListener("paste", function (e) {
-  if (!itv.open || itv.sheet || (e.target && e.target.id === "itLink")) return;
-  var s = (e.clipboardData || window.clipboardData).getData("text") || "";
+  if (!itv.open || itv.sheet) return;
+  var cd = e.clipboardData || window.clipboardData, f = cd && cd.files && cd.files[0];
+  // картинка чека (в том числе вставленная в поле ссылки) — ищем на ней QR фискального чека
+  if (f && /^image\//.test(f.type)) { e.preventDefault(); itv.scanTarget = true; scanBlob(f); return; }
+  if (e.target && e.target.id === "itLink") return;
+  var s = cd.getData("text") || "";
   if (isSufUrl(s.trim()) || receiptLinkOf(s)) { e.preventDefault(); itemsPasted(s); }
 });
 function itemsRetry() { var it = state.items; if (it && it.receipt) itemsLoadReceipt(it.receipt); }

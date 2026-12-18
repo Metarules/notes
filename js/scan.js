@@ -46,20 +46,21 @@ function qrDecoder() {
     });
   }).then(function () {
     return function (img) {
-      return window.ZXingWASM.readBarcodes(img, { formats: ["QRCode"], tryHarder: true, maxNumberOfSymbols: 1 }).then(function (r) {
-        return r && r[0] && r[0].isValid ? r[0].text : "";
+      // до 4 QR: на картинке чека из приложения магазина их несколько (карта лояльности, сайт) — нужный выберет qrInCanvas
+      return window.ZXingWASM.readBarcodes(img, { formats: ["QRCode"], tryHarder: true, maxNumberOfSymbols: 4 }).then(function (r) {
+        return (r || []).filter(function (x) { return x.isValid; }).map(function (x) { return x.text; });
       });
     };
   }).catch(function () {
     return loadScriptOnce("js/vendor/jsqr.js?v=" + PAGE_VERSION, function () { return !!window.jsQR; }).then(function () {
       return function (img) {
         var c = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
-        return Promise.resolve(c ? c.data : "");
+        return Promise.resolve(c ? [c.data] : []);
       };
     });
   }).catch(function () {
     qrdec.ready = null; // ничего не загрузилось — QR не ищем, текст фото по-прежнему распознаётся; в следующий раз попробуем снова
-    return function () { return Promise.resolve(""); };
+    return function () { return Promise.resolve([]); };
   });
   return qrdec.ready;
 }
@@ -70,7 +71,7 @@ function qrUsable(url) { return isIpsQr(url) ? !!decodeIpsQr(url) : !!decodeSufU
 function qrInCanvas(canvas) {
   return qrDecoder().then(function (decode) {
     return decode(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height));
-  }).then(qrOf, function () { return ""; });
+  }).then(function (texts) { return (texts || []).map(qrOf).filter(Boolean)[0] || ""; }, function () { return ""; });
 }
 
 // ---------- экран сканера ----------
@@ -164,6 +165,32 @@ function toCanvas(src, w, h, side) {
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   return c;
 }
+// кусок картинки (sx, sy, sw × sh) → canvas не больше side по длинной стороне
+function cropCanvas(src, sx, sy, sw, sh, side) {
+  var k = Math.min(1, side / Math.max(sw, sh)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(sw * k));
+  c.height = Math.max(1, Math.round(sh * k));
+  c.getContext("2d").drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c;
+}
+// картинка из буфера обмена (поделились чеком из приложения магазина и скопировали) — как выбранное фото
+function scanBlob(blob) {
+  if (!window.createImageBitmap) { toast(t("scan.photoFailed"), true); return; }
+  closeKbd();
+  if (!scan.open) showScan(false);
+  var seq = scan.seq;
+  setScanBusy(true);
+  createImageBitmap(blob).then(function (bmp) {
+    if (seq !== scan.seq) return;
+    setScanBusy(false);
+    processImage(bmp, bmp.width, bmp.height);
+  }, function () {
+    if (seq !== scan.seq) return;
+    setScanBusy(false);
+    toast(t("scan.photoFailed"), true);
+    scanRetry();
+  });
+}
 // середина кадра (там рамка) в полном разрешении — квадрат SCAN_QR_CROP от короткой стороны, не больше SCAN_QR_CROP_MAX
 function centerCrop(v) {
   var vw = v.videoWidth, vh = v.videoHeight, side = Math.round(Math.min(vw, vh) * SCAN_QR_CROP);
@@ -216,8 +243,11 @@ function scanFilePicked(input) {
 }
 // снимок: сначала QR (точнее и мгновенно), иначе — распознавание текста фото.
 // QR ищем в нескольких размерах: плотный QR на большом снимке иногда находится только после уменьшения, и наоборот.
+// Длинная картинка чека (из приложения магазина: Lidl, Maxi) — QR на ней мелкий: кроме целой картинки ищем ещё
+// по квадратам во всю ширину сверху вниз, с перекрытием, в полном разрешении
 function processImage(src, w, h) {
   var seq = scan.seq, sizes = SCAN_QR_SIZES.slice();
+  if (h > w * 1.6) for (var y = 0; y < h; y += Math.round(w * 0.6)) sizes.push({ y: Math.min(y, h - w) });
   setScanBusy(true);
   (function tryNext() {
     if (seq !== scan.seq) return;
@@ -227,7 +257,8 @@ function processImage(src, w, h) {
       readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); // QR нет — текст фото
       return;
     }
-    qrInCanvas(toCanvas(src, w, h, sizes.shift())).then(function (url) {
+    var sz = sizes.shift();
+    qrInCanvas(typeof sz === "object" ? cropCanvas(src, 0, sz.y, w, w, SCAN_QR_CROP_MAX) : toCanvas(src, w, h, sz)).then(function (url) {
       if (seq !== scan.seq) return;
       if (url) { setScanBusy(false); onQr(url); } else tryNext();
     });

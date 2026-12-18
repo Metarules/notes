@@ -139,6 +139,27 @@ function pasteAmountText(text) {
   closeKbd();
 }
 function pasteFromClipboard() {
+  // в буфере может быть картинка чека (поделились из приложения Lidl и скопировали) — ищем на ней QR
+  try {
+    if (navigator.clipboard && navigator.clipboard.read && window.ClipboardItem) {
+      navigator.clipboard.read().then(function (items) {
+        var img = null, txt = null;
+        (items || []).forEach(function (it) {
+          (it.types || []).forEach(function (tp) {
+            if (!img && /^image\//.test(tp)) img = it.getType(tp);
+            else if (!txt && tp === "text/plain") txt = it.getType(tp);
+          });
+        });
+        if (img) return state.editing ? null : img.then(scanBlob); // при изменении операции чек в форму не вставляем
+        if (txt) return txt.then(function (b) { return b.text(); }).then(function (s) { if (s) pasteAmountText(s); else toast(t("form.pasteEmpty"), false, TOAST_LONG_MS); });
+        toast(t("form.pasteEmpty"), false, TOAST_LONG_MS);
+      }).catch(function () { pasteTextFromClipboard(); });
+      return;
+    }
+  } catch (e) {}
+  pasteTextFromClipboard();
+}
+function pasteTextFromClipboard() {
   try {
     if (navigator.clipboard && navigator.clipboard.readText) {
       navigator.clipboard.readText().then(function (s) { if (s) pasteAmountText(s); else toast(t("form.pasteEmpty"), false, TOAST_LONG_MS); })
@@ -208,7 +229,9 @@ function pasteFromClipboard() {
     if (el("view-add").classList.contains("hidden") || lbl.open) return;
     var tg = e.target, tag = tg && tg.tagName;
     if (tag === "INPUT" && tg.type !== "checkbox" || tag === "TEXTAREA") return;
-    var s = (e.clipboardData || window.clipboardData).getData("text") || "";
+    var cd = e.clipboardData || window.clipboardData, f = cd && cd.files && cd.files[0];
+    if (f && /^image\//.test(f.type) && !state.editing) { e.preventDefault(); scanBlob(f); return; } // картинка чека
+    var s = cd.getData("text") || "";
     if (!s) return;
     e.preventDefault();
     pasteAmountText(s);
