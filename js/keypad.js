@@ -119,6 +119,9 @@ function pasteAmountText(text) {
   // ссылка на фискальный чек (из почты, мессенджера, сайта магазина) — как скан его QR (scan.js)
   var link = String(text || "").trim().split(/\s+/).filter(isSufUrl)[0];
   if (link && !state.editing && decodeSufUrl(link)) { closeKbd(); onQr(link); return; }
+  // ссылка на электронный чек магазина — сервер найдёт в нём адрес чека Налоговой (items.js)
+  var doc = !state.editing && receiptLinkOf(text);
+  if (doc) { closeKbd(); resolveReceiptLink(doc, onQr); return; }
   if (state.editing && !/^\s*[-+]?[\d\s.,]+\s*$/.test(text)) return;
   if (/^\s*[-+]?[\d\s.,]+\s*$/.test(text)) {
     var n = parseNumber(text.trim().replace(/^[-+]/, ""));
