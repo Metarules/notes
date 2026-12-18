@@ -182,28 +182,33 @@ function pasteTextFromClipboard() {
   // нажатие на поле суммы (не на крестик и не на валюту) — открыть клавиатуру; долгое — вставить из буфера
   field.addEventListener("click", function (e) {
     if (e.target.closest("#clearAmt") || e.target.closest("#curBtn") || e.target.closest("#labelBtn")) return;
-    if (kbd.pasteDone) { kbd.pasteDone = false; return; }
+    // долгое нажатие: буфер читаем здесь — iOS разрешает это только в click (в touchend и pointerup — NotAllowedError)
+    if (kbd.pasteDone) { kbd.pasteDone = false; kbd.pasteArmed = false; clearTimeout(kbd.armT); pasteFromClipboard(); return; }
     openKbd();
   });
   field.addEventListener("pointerdown", function (e) {
     if (e.target.closest("#clearAmt") || e.target.closest("#curBtn") || e.target.closest("#labelBtn")) return;
     clearTimeout(kbd.pasteT);
+    if (kbd.pasteArmed) return; // после долгого нажатия click не пришёл — следующее касание вставит (см. ниже)
     kbd.pasteDone = false;
     // подержали — отклик сразу, а сам буфер читаем при отпускании пальца: iOS даёт прочитать буфер (и показывает
     // пузырь «Вставить») только прямо в обработчике касания, а не из таймера
     kbd.pasteT = setTimeout(function () { kbd.pasteDone = true; haptic(1); field.classList.add("held"); }, KBD_PASTE_HOLD_MS);
   });
-  // iOS считает касание «действием пользователя» (можно читать буфер) только в touchend и click — не в pointerup;
-  // после долгого нажатия click не приходит, поэтому палец — через touchend, мышь — через pointerup
-  function heldUp(e) {
-    clearTimeout(kbd.pasteT);
-    field.classList.remove("held");
-    if (!kbd.pasteDone) return;
-    if (e.cancelable) e.preventDefault(); // без системного выделения и меню на долгом нажатии
-    pasteFromClipboard();
-  }
-  field.addEventListener("touchend", heldUp, { passive: false });
-  field.addEventListener("pointerup", function (e) { if (e.pointerType === "mouse") heldUp(e); else { clearTimeout(kbd.pasteT); field.classList.remove("held"); } });
+  // палец отпустили — убираем подсветку; сама вставка — в click (он приходит и после долгого нажатия)
+  ["touchend", "pointerup"].forEach(function (ev) { field.addEventListener(ev, function () { clearTimeout(kbd.pasteT); field.classList.remove("held"); }); });
+  // если iOS после долгого нажатия click не прислала — просим коснуться ещё раз: это касание и вставит
+  field.addEventListener("touchend", function () {
+    if (!kbd.pasteDone || kbd.pasteArmed) return;
+    setTimeout(function () {
+      if (!kbd.pasteDone) return;
+      kbd.pasteArmed = true;
+      field.classList.add("held");
+      toast(t("form.tapToPaste"), false, TOAST_LONG_MS);
+      clearTimeout(kbd.armT);
+      kbd.armT = setTimeout(function () { kbd.pasteArmed = false; kbd.pasteDone = false; field.classList.remove("held"); }, 6000);
+    }, 450);
+  });
   // палец ушёл с поля до отпускания — не вставляем (после pointerup тоже приходит pointerleave: флаг не трогаем, его ждёт click)
   ["pointercancel", "pointerleave"].forEach(function (ev) { field.addEventListener(ev, function () { clearTimeout(kbd.pasteT); field.classList.remove("held"); }); });
   field.addEventListener("contextmenu", function (e) { e.preventDefault(); }); // без системного меню на долгом нажатии
