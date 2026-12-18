@@ -63,6 +63,9 @@ var ACTIONS = {
   itSheetDone: function () { itSheetDone(); },
   itSheetDelete: function () { itSheetDelete(); },
   itDlgYes: function () { itDlgYes(); },
+  matchPick: function (a) { matchPick(a); },
+  matchUse: function () { matchUse(); },
+  matchNew: function () { matchNew(); },
   itDlgNo: function () { itDlgNo(); }
 };
 

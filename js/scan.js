@@ -381,6 +381,13 @@ function onQr(url) {
   if (!r) return;
   haptic(2);
   closeScan();
+  // в истории уже есть операция с той же суммой — спросить, не к ней ли этот чек (items.js)
+  var same = receiptMatches(r);
+  if (same.length) { openMatchSheet(url, r, same); return; }
+  sufNewOp(url, r);
+}
+// новая операция по фискальному чеку: сумма и дата — из QR, магазин и позиции — с сайта Налоговой
+function sufNewOp(url, r) {
   r.merchant = "";
   var id = applyScan(r);
   itemsStartScan(sufUrl(url)); // позиции чека придут вместе с магазином (items.js)
