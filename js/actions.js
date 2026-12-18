@@ -30,6 +30,7 @@ var ACTIONS = {
   scanShot: function () { scanShot(); },
   scanTorch: function () { scanTorch(); },
   scanPick: function () { el("scanFile").click(); },
+  scanPaste: function () { scanPaste(); },
   toggleCurPanel: function () { toggleCurPanel(); },
   pickCurrency: function (a) { pickCurrency(Number(a)); },
   userPickCategory: function (a) { userPickCategory(Number(a)); },

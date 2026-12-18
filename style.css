@@ -476,6 +476,9 @@ html:not(.desk) .amount-field .scan-desk { display:none; }
 .scan-frame { position:absolute; left:50%; top:44%; width:min(62vw, 260px); aspect-ratio:1; transform:translate(-50%, -50%); border-radius:18px;
   box-shadow:0 0 0 2px rgba(255,255,255,.85), 0 0 0 100vmax rgba(0,0,0,.35); pointer-events:none; }
 .scan.nocam .scan-frame, .scan.nocam .scan-shot, .scan.nocam .scan-bar .scan-side { visibility:hidden; }
+/* слева от кнопки съёмки — фото и буфер, справа — фонарик; кнопка съёмки — по центру */
+.scan-bar { display:grid !important; grid-template-columns:1fr auto 1fr; justify-items:center; }
+.scan-pair { display:flex; gap:12px; }
 .scan-close { position:absolute; left:14px; top:calc(10px + env(safe-area-inset-top)); width:44px; height:44px; border:0; border-radius:22px; padding:0;
   background:rgba(0,0,0,.45); color:#fff; display:flex; align-items:center; justify-content:center; z-index:2; }
 .scan-close svg { width:20px; height:20px; }
