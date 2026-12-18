@@ -316,7 +316,9 @@ function tn(key, n, params) {
 // текст ошибки от сервера на языке страницы: по коду, иначе как прислал сервер
 function serverError(res) {
   if (!res) return "";
-  if (res.code && I18N["err." + res.code]) return t("err." + res.code);
+  // подробность после двоеточия («Неизвестная категория: rent») — тоже показываем: по ней видно, что именно не так
+  var tail = /: (.+)$/.exec(String(res.error || ""));
+  if (res.code && I18N["err." + res.code]) return t("err." + res.code) + (tail && res.code !== "bad_amount" ? ": " + tail[1] : "");
   return res.error || "";
 }
 
