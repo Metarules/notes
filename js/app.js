@@ -19,7 +19,7 @@ function readParams() {
     if (newApi && !q.t) newApi = ""; // адрес без ключа — не меняем
     if (q.t) store("token", q.t);
     if (newApi) { store("api", newApi); store("init", null); store("stats", null); store("statsFirst", null); } // другой сервер — справочники, историю и статистику берём заново с него
-    if (opList.length) addOps(q.src === "clip" ? opList.filter(function (s) { return clipLooksLikeBank(s) || isReceiptOp(s); }) : opList); // и ссылка на чек (items.js)
+    if (opList.length) addOps(q.src === "clip" ? opList.filter(function (s) { return clipLooksLikeBank(s) || isReceiptOp(s) && !receiptDone(s); }) : opList); // и ссылка на чек (items.js)
     var rest = new URLSearchParams();
     Object.keys(q).forEach(function (k) { if (k !== "t" && k !== "api" && k !== "op" && k !== "sms") rest.append(k, q[k]); });
     var hash = rest.toString();

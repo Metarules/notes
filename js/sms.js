@@ -72,7 +72,7 @@ function stopOps() {
 function nextOp() {
   if (!state.opMode) { renderOpUi(); return; }
   var q = opQueue();
-  if (q.length) { q.shift(); opQueue(q); }
+  if (q.length) { markReceiptDone(q[0]); q.shift(); opQueue(q); }
   if (!q.length) state.opMode = false; // очередь разобрана — дальше обычная пустая форма
   state.opText = state.opMode ? q[0] : "";
   state.opFailShown = false;
@@ -98,6 +98,7 @@ function skipOp() {
 }
 // «Удалить» — сообщение убирается из очереди, ничего не записывается; 5 секунд его можно вернуть («Отменить»)
 function dropOp(cur) {
+  markReceiptDone(cur); // ссылка на чек из буфера не вернётся в очередь при следующем открытии (items.js)
   var name = state.prefill && state.prefill.merchant || "";
   resetForm();
   clearUrl();
