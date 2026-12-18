@@ -593,3 +593,16 @@ button.it-chip { font-family:inherit; }
 .it-dlg-box p { font-size:14px; color:var(--muted); line-height:1.45; margin:8px 0 14px; }
 .it-dlg-btns { display:flex; gap:8px; }
 .it-dlg-btns .btn { margin:0; }
+/* шторка «Чек от этой операции?» */
+.it-mttl { display:flex; align-items:center; gap:8px; }
+.it-mttl svg { width:18px; height:18px; color:var(--accent); flex:0 0 auto; }
+.it-match { display:flex; align-items:center; gap:12px; width:100%; margin-top:8px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--field); color:var(--text); text-align:left; font-family:inherit; }
+.it-match.on { border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent); }
+.it-match .rad { flex:0 0 22px; height:22px; border-radius:50%; border:2px solid var(--line); position:relative; }
+.it-match.on .rad { border-color:var(--accent); }
+.it-match.on .rad::after { content:""; position:absolute; inset:4px; border-radius:50%; background:var(--accent); }
+.it-match .body { flex:1; min-width:0; }
+.it-match .amt { font-size:16px; font-weight:600; }
+.it-match .muted { font-size:13px; }
+.it-match .sub { display:block; font-size:13px; color:var(--muted); margin-top:3px; }
+.btn.sec.it-mnew { box-shadow:none; margin-top:4px; }
