@@ -506,35 +506,44 @@ function receiptMatches(r) {
   var at = new Date(r.at).getTime(), amt = Math.abs(Number(r.amount));
   if (!isFinite(at) || !(amt > 0) || state.editing) return [];
   return (state.recent || []).filter(function (x) {
-    return x.id && !x.pending && !(x.items && x.items.length) && x.currencyId === r.currencyId &&
+    return x.id && !x.pending && x.currencyId === r.currencyId &&
       Math.abs(Math.abs(Number(x.amount)) - amt) < ITEMS_EPS && (Number(x.amount) < 0) === (Number(r.amount) < 0) &&
       typeof x.sortKey === "number" && Math.abs(x.sortKey - at) <= MATCH_DAYS * 86400000;
-  }).sort(function (a, b) { return Math.abs(a.sortKey - at) - Math.abs(b.sortKey - at); }).slice(0, MATCH_MAX);
+  }).sort(function (a, b) { // сначала — с этим же чеком (его уже добавляли), потом ближайшие по дате
+    return (sameReceipt(b.receipt, r.url) - sameReceipt(a.receipt, r.url)) || Math.abs(a.sortKey - at) - Math.abs(b.sortKey - at);
+  }).slice(0, MATCH_MAX);
 }
+// тот же ли чек: сравниваем vl из адреса Налоговой (с портом и без, с разной записью — один и тот же)
+function receiptKey(u) { var m = /[?&]vl=([^&#\s]+)/.exec(String(u || "")); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+function sameReceipt(a, b) { var k = receiptKey(a); return k && k === receiptKey(b) ? 1 : 0; }
 function openMatchSheet(url, r, list) {
   closeKbd();
+  r.url = url;
   itv.sheet = { mode: "match", url: url, r: r, list: list, sel: 0 };
   renderMatchSheet();
   el("itSheet").classList.remove("hidden");
   el("itSheet").setAttribute("aria-hidden", "false");
 }
 function renderMatchSheet() {
-  var s = itv.sheet, d = new Date(s.r.at), many = s.list.length > 1;
+  var s = itv.sheet, d = new Date(s.r.at), many = s.list.length > 1, dup = sameReceipt(s.list[s.sel].receipt, s.url);
   var when = fmtDayMonth(d) + ", " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
   var html = '<div class="lbl-grab" aria-hidden="true"></div>' +
-    '<div class="it-shead"><div class="ttl it-mttl">' + RECEIPT_SVG + esc(t(many ? "items.matchMany" : "items.matchOne")) + '</div>' +
+    '<div class="it-shead"><div class="ttl it-mttl">' + RECEIPT_SVG + esc(t(dup ? "items.matchDup" : many ? "items.matchMany" : "items.matchOne")) + '</div>' +
     '<div class="sub">' + esc(t("items.matchSub", { when: when, sum: fmtMoney(Math.abs(s.r.amount)) + " " + s.r.currencyId })) + '</div></div>';
   html += s.list.map(function (x, i) {
     var on = i === s.sel, n = Number(x.amount);
     var day = x.dayKey === state.todayKey ? t("hist.today") : fmtDayMonth(fromKey(x.dayKey) || new Date(x.sortKey));
     var sub = [categoryName(x.categoryId) || x.categoryName || "", day + (x.time ? ", " + x.time : ""), x.merchant || ""].filter(Boolean).join(" · ");
+    // у операции уже есть позиции: этот же чек — «чек уже добавлен», другие — сколько позиций (заменятся, спросим)
+    if (sameReceipt(x.receipt, s.url)) sub += " · " + t("items.matchHasThis");
+    else if (x.items && x.items.length) sub += " · " + tn("items.count", x.items.length);
     return '<button class="it-match' + (on ? " on" : "") + '" data-act="matchPick" data-arg="' + i + '">' +
       (many ? '<span class="rad" aria-hidden="true"></span>' : '') +
       '<span class="body"><span class="amt">' + esc(fmtNum(n) + " " + x.currencyId) + '</span>' +
       (x.amountEUR !== "" && x.currencyId !== "EUR" ? ' <span class="muted">' + esc(fmtNum(x.amountEUR)) + ' EUR</span>' : '') +
       '<span class="sub">' + esc(sub) + '</span></span></button>';
   }).join("");
-  html += '<button class="btn" data-act="matchUse">' + esc(t("items.matchUse")) + '</button>' +
+  html += '<button class="btn" data-act="matchUse">' + esc(t(dup ? "items.matchOpen" : "items.matchUse")) + '</button>' +
     '<button class="btn sec it-mnew" data-act="matchNew">' + esc(t("items.matchNew")) + '</button>';
   el("itPanel").innerHTML = html;
 }
@@ -550,7 +559,7 @@ function matchUse() {
   resetForm();
   startEditOp(op, "history");
   openItems();
-  itemsLoadReceipt(sufUrl(s.url));
+  if (!sameReceipt(op.receipt, s.url)) itemsLoadReceipt(sufUrl(s.url)); // этот же чек — позиции уже есть, просто открываем
 }
 function matchNew() { var s = itv.sheet; if (!s || s.mode !== "match") return; closeItemSheet(); sufNewOp(s.url, s.r); }
 

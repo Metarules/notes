@@ -382,6 +382,7 @@ function onQr(url) {
   haptic(2);
   closeScan();
   // в истории уже есть операция с той же суммой — спросить, не к ней ли этот чек (items.js)
+  r.url = sufUrl(url); // по нему видно, что этот же чек уже добавляли
   var same = receiptMatches(r);
   if (same.length) { openMatchSheet(url, r, same); return; }
   sufNewOp(url, r);
