@@ -140,8 +140,13 @@ function pasteAmountText(text) {
 }
 function pasteFromClipboard() {
   try {
-    if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (s) { if (s) pasteAmountText(s); }).catch(function () {});
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (s) { if (s) pasteAmountText(s); else toast(t("form.pasteEmpty"), false, TOAST_LONG_MS); })
+        .catch(function () { toast(t("form.pasteEmpty"), false, TOAST_LONG_MS); });
+      return;
+    }
   } catch (e) {}
+  toast(t("form.pasteEmpty"), false, TOAST_LONG_MS);
 }
 
 // ---------- касания ----------
@@ -159,9 +164,17 @@ function pasteFromClipboard() {
     if (e.target.closest("#clearAmt") || e.target.closest("#curBtn") || e.target.closest("#labelBtn")) return;
     clearTimeout(kbd.pasteT);
     kbd.pasteDone = false;
-    kbd.pasteT = setTimeout(function () { kbd.pasteDone = true; pasteFromClipboard(); }, KBD_PASTE_HOLD_MS);
+    // подержали — отклик сразу, а сам буфер читаем при отпускании пальца: iOS даёт прочитать буфер (и показывает
+    // пузырь «Вставить») только прямо в обработчике касания, а не из таймера
+    kbd.pasteT = setTimeout(function () { kbd.pasteDone = true; haptic(1); field.classList.add("held"); }, KBD_PASTE_HOLD_MS);
   });
-  ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { field.addEventListener(ev, function () { clearTimeout(kbd.pasteT); }); });
+  field.addEventListener("pointerup", function () {
+    clearTimeout(kbd.pasteT);
+    field.classList.remove("held");
+    if (kbd.pasteDone) pasteFromClipboard();
+  });
+  // палец ушёл с поля до отпускания — не вставляем (после pointerup тоже приходит pointerleave: флаг не трогаем, его ждёт click)
+  ["pointercancel", "pointerleave"].forEach(function (ev) { field.addEventListener(ev, function () { clearTimeout(kbd.pasteT); field.classList.remove("held"); }); });
   field.addEventListener("contextmenu", function (e) { e.preventDefault(); }); // без системного меню на долгом нажатии
 
   // «⌫»: зажата — стирает подряд

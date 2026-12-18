@@ -606,3 +606,4 @@ button.it-chip { font-family:inherit; }
 .it-match .muted { font-size:13px; }
 .it-match .sub { display:block; font-size:13px; color:var(--muted); margin-top:3px; }
 .btn.sec.it-mnew { box-shadow:none; margin-top:4px; }
+.amount-field.held { box-shadow:inset 0 0 0 2px var(--accent); } /* долгое нажатие на поле суммы: отпустите — вставится из буфера */
