@@ -26,7 +26,8 @@ var API = {
   apiPeriodOps: function (from, to) { return { fn: "periodOps", from: from, to: to }; },
   apiPdf: function (html) { return { fn: "pdf", html: html }; },
   apiScanQr: function (url) { return { fn: "scanQr", url: url }; }, // магазин фискального чека с сайта Налоговой (scan.js)
-  apiReceiptLink: function (url) { return { fn: "receiptLink", url: url }; } // ссылка на электронный чек магазина → адрес чека Налоговой (items.js)
+  apiReceiptLink: function (url) { return { fn: "receiptLink", url: url }; },
+  apiMatchOps: function (amount, currencyId, at) { return { fn: "matchOps", amount: amount, currencyId: currencyId, at: at }; } // операции с суммой чека во всей таблице (items.js) // ссылка на электронный чек магазина → адрес чека Налоговой (items.js)
 };
 
 function isApiUrl(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(u || "")); }

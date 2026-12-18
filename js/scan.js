@@ -450,6 +450,15 @@ function onQr(url) {
   var same = receiptMatches(r);
   if (same.length) { openMatchSheet(url, r, same); return; }
   sufNewOp(url, r);
+  // в загруженной истории не нашлось — спрашиваем сервер про всю таблицу (чек мог быть и двухнедельной давности);
+  // форма уже заполнена, найдётся операция — та же шторка поверх формы
+  var scanId = state.prefill && state.prefill.scan;
+  call("apiMatchOps", [r.amount, r.currencyId, r.at], function (list) {
+    var p = state.prefill;
+    if (!p || p.scan !== scanId || state.editing || itv.sheet || !(list && list.length)) return;
+    list = list.filter(function (x) { return x.id; }).sort(function (a, b) { return sameReceipt(b.receipt, r.url) - sameReceipt(a.receipt, r.url); }).slice(0, MATCH_MAX);
+    if (list.length) openMatchSheet(url, r, list, true);
+  }, function () {});
 }
 // новая операция по фискальному чеку: сумма и дата — из QR, магазин и позиции — с сайта Налоговой
 function sufNewOp(url, r) {

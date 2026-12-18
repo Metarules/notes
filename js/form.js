@@ -198,11 +198,11 @@ function readForm() {
   // не хватает данных — тройной тик (проверка на телефоне, сразу по нажатию «Сохранить»)
   if (!amount) { toast(t("form.enterAmount"), true); openKbd(); return null; }
   if (!state.loaded) { toast(t("form.dictLoading"), true); return null; }
-  if (!state.categoryId) { toast(t("form.pickCategory"), true); return null; }
+  if (!state.categoryId && !itemsCoverAll()) { toast(t("form.pickCategory"), true); return null; }
   if (state.noCur || !el("currency").value) { toast(t("form.pickCurrency"), true); toggleCurPanel(); return null; }
   // позиции больше суммы траты — не сохраняем, а показываем, где поправить (экран позиций, items.js)
   if (itemsOver()) { toast(t("items.overSave"), true, TOAST_LONG_MS); openItems(); return null; }
-  var f = { amount: state.sign * Math.abs(amount), currencyId: el("currency").value, categoryId: state.categoryId };
+  var f = { amount: state.sign * Math.abs(amount), currencyId: el("currency").value, categoryId: state.categoryId || itemsTopCategory() };
   itemsIntoForm(f); // позиции, чек, запомненные товары
   // метка (labels.js): у новой — только если есть; при изменении — всегда, пустая убирает прежнюю
   if (state.label || state.editing) f.label = state.label;

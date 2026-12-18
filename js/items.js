@@ -232,7 +232,7 @@ function itemsChips(list, amount) {
   return html + '</div>';
 }
 function itemsExpand() { itv.expand = true; renderItems(); }
-function itemsChanged() { state.items.changed = true; formChanged(true); renderItems(); }
+function itemsChanged() { state.items.changed = true; formChanged(true); renderItems(); updateSaveBtn(); }
 
 // «Сделать трату N»: позиции больше траты — сумма траты становится суммой позиций; «Взять сумму чека» — итог чека
 function setFormAmount(n) {
@@ -522,10 +522,11 @@ function receiptMatches(r) {
 // тот же ли чек: сравниваем vl из адреса Налоговой (с портом и без, с разной записью — один и тот же)
 function receiptKey(u) { var m = /[?&]vl=([^&#\s]+)/.exec(String(u || "")); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
 function sameReceipt(a, b) { var k = receiptKey(a); return k && k === receiptKey(b) ? 1 : 0; }
-function openMatchSheet(url, r, list) {
+// afterForm — форма уже заполнена из чека (операцию нашёл сервер позже): «Нет» просто закрывает шторку
+function openMatchSheet(url, r, list, afterForm) {
   closeKbd();
-  r.url = url;
-  itv.sheet = { mode: "match", url: url, r: r, list: list, sel: 0 };
+  r.url = sufUrl(url);
+  itv.sheet = { mode: "match", url: url, r: r, list: list, sel: 0, afterForm: !!afterForm };
   renderMatchSheet();
   el("itPanel").scrollTop = 0;
   el("itSheet").classList.remove("hidden");
@@ -573,7 +574,7 @@ function matchUse() {
   openItems();
   if (!sameReceipt(op.receipt, s.url)) itemsLoadReceipt(sufUrl(s.url)); // этот же чек — позиции уже есть, просто открываем
 }
-function matchNew() { var s = itv.sheet; if (!s || s.mode !== "match") return; closeItemSheet(); sufNewOp(s.url, s.r); }
+function matchNew() { var s = itv.sheet; if (!s || s.mode !== "match") return; closeItemSheet(); if (!s.afterForm) sufNewOp(s.url, s.r); }
 
 // ---------- ссылка на чек в очереди операций ----------
 // Скопировали ссылку на чек и открыли шорткат — она приходит в очередь, как текст СМС (src=clip, app.js).
@@ -603,3 +604,9 @@ function markReceiptDone(s) {
   l = l.filter(function (x) { return x !== k; }).concat([k]).slice(-RECEIPT_DONE_MAX);
   store("receiptsDone", JSON.stringify(l));
 }
+// все позиции со своими категориями и покрывают всю сумму — категория операции не нужна: возьмём самую крупную из позиций
+function itemsCoverAll() {
+  var l = itemsList();
+  return l.length > 0 && l.every(function (x) { return !!x.c; }) && Math.abs(amountValue() - itemsSum(l)) < ITEMS_EPS;
+}
+function itemsTopCategory() { var s = itemsSplit(itemsList(), "", amountValue()); return s.length ? s[0][0] : ""; }
