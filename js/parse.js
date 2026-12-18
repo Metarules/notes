@@ -125,7 +125,7 @@ function merchantCategory(merchant) {
   if (!key) return "";
   if (Object.prototype.hasOwnProperty.call(state.merchants, key)) return String(state.merchants[key]);
   var ix = merchantIndex(), chain = merchantChain(key), word = merchantWord(chain);
-  return chain && ix.chains[chain] ? pickCategory(ix.chains[chain]) : word && ix.words[word] ? pickCategory(ix.words[word]) : "";
+  return chain && ix.chains[chain] ? topCategory(ix.chains[chain]) : word && ix.words[word] ? topCategory(ix.words[word]) : "";
 }
 // Магазин только что сохранили с категорией — запоминаем сразу (сервер записывает то же в лист Merchants, но справочники
 // страница берёт с сервера только при открытии): следующий чек, счёт или СМС того же магазина получит категорию
@@ -168,7 +168,9 @@ function merchantIndex() {
   merchantIx = { src: state.merchants, chains: chains, words: words };
   return merchantIx;
 }
-function pickCategory(counts) {
+// (не pickCategory: так называется выбор категории в форме, form.js — одноимённая функция перекрывала эту,
+// и в форму вместо категории попадал объект подсчёта — сервер отвечал «Неизвестная категория»)
+function topCategory(counts) {
   var best = "", n = 0, tie = false;
   Object.keys(counts).forEach(function (c) {
     if (counts[c] > n) { best = c; n = counts[c]; tie = false; } else if (counts[c] === n) tie = true;

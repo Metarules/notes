@@ -38,7 +38,7 @@ function renderCategories() {
   updateSaveBtn();
   scheduleFit();
 }
-function pickCategory(id) { state.categoryId = id; renderCategories(); }
+function pickCategory(id) { state.categoryId = id != null && typeof id === "object" ? "" : id; renderCategories(); } // id — строка или число
 function userPickCategory(i) { var c = state.categories[i]; if (!c) return; haptic(1); closeKbd(); pickCategory(c.categoryId); formChanged(true); }
 // id категорий сравниваем как текст: из разных мест (таблица, магазины) он может прийти числом или строкой
 function sameId(a, b) { return String(a == null ? "" : a) === String(b == null ? "" : b) && a !== "" && a != null; }
