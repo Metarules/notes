@@ -454,6 +454,7 @@ function cancelEdit() {
   renderOpUi();
   navDropEdit(); // вышли не через «назад» — убираем запись Изменения из истории браузера
   if (from === "cat") { showTab("cat"); catResume(); el("scroller").scrollTop = catv.listScroll || 0; return; }
+  if (from === "add") { showTab("add"); return; } // открыли с формы (чек к уже добавленной операции, items.js) — на форму
   showTab("history");
   // «Операции» — на то место, где их оставили (после сохранения или удаления список перерисуется, но длина
   // почти та же); на «Статистике» — сверху, как и раньше

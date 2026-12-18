@@ -565,7 +565,7 @@ function matchUse() {
     state.opMode = false; state.opText = "";
   }
   resetForm();
-  startEditOp(op, "history");
+  startEditOp(op, "add"); // сохранили или ушли назад — снова на форму, откуда сканировали
   openItems();
   if (!sameReceipt(op.receipt, s.url)) itemsLoadReceipt(sufUrl(s.url)); // этот же чек — позиции уже есть, просто открываем
 }
