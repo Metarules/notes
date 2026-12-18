@@ -53,7 +53,6 @@ var ACTIONS = {
   // позиции траты (items.js)
   openItems: function () { openItems(); },
   itemsScan: function () { itemsScan(); },
-  itemsPaste: function () { itemsPaste(); },
   itemsRetry: function () { itemsRetry(); },
   itemsAdd: function () { itemsAdd(); },
   itemsOpCat: function () { itemsOpCat(); },

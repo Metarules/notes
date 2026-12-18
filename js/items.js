@@ -181,7 +181,9 @@ function renderItems() {
       '<div class="it-etext big">' + esc(t("items.emptyText")) + '</div>' +
       '<button class="btn" data-act="itemsScan">' + CAM_SVG + esc(t("items.scanQr")) + '</button>' +
       '<button class="btn sec" data-act="itemsAdd">' + PLUS_SVG + esc(t("items.addManual")) + '</button>' +
-      '<button class="link auto it-paste" data-act="itemsPaste">' + LINK_SVG + esc(t("items.paste")) + '</button></div>';
+      // ссылка на чек — сразу полем: вставили (долгое нажатие → Paste) — чек загружается сам, без кнопок
+      '<label class="it-link">' + LINK_SVG + '<input id="itLink" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="' + esc(t("items.linkPh")) + '"></label>' +
+      '<div id="itLinkMsg" class="it-linkmsg" aria-live="polite"></div></div>';
     el("itBody").innerHTML = html;
     return;
   }
@@ -378,16 +380,42 @@ document.addEventListener("keydown", function (e) {
 // ---------- позиции из чека ----------
 // камера на экране позиций — ловит только QR фискального чека (scan.js, scan.target)
 function itemsScan() { itv.scanTarget = true; openScan(); }
-// вставить ссылку на чек (из Telegram, почты, сайта магазина) — из буфера обмена
-function itemsPaste() {
-  try {
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      navigator.clipboard.readText().then(function (s) { itemsPasted(s); }, function () { toast(t("items.pasteNone"), false, TOAST_LONG_MS); });
-      return;
-    }
-  } catch (e) {}
-  toast(t("items.pasteNone"), false, TOAST_LONG_MS);
+// поле ссылки на чек в пустом экране позиций: ссылку проверяем сразу, как только она появилась
+function itemsLinkMsg(html, err) { var m = el("itLinkMsg"); if (m) { m.innerHTML = html; m.classList.toggle("err", !!err); } }
+function itemsLinkTyped(inp, pasted) {
+  var s = inp.value.trim();
+  if (!s) { itemsLinkMsg(""); return; }
+  var suf = s.split(/\s+/).filter(isSufUrl)[0];
+  // набирают руками — ждём «Ввод» (или ухода из поля), чтобы не открывать недописанную ссылку
+  if (!pasted && (suf || receiptLinkOf(s))) { itemsLinkMsg(""); return; }
+  if (suf && decodeSufUrl(suf)) { inp.blur(); itemsLoadReceipt(sufUrl(suf)); return; }
+  var link = receiptLinkOf(s);
+  if (link) {
+    inp.blur();
+    inp.disabled = true;
+    itemsLinkMsg('<span class="it-spin"></span>' + esc(t("items.linkOpening")));
+    call("apiReceiptLink", [link], function (res) {
+      var url = res && res.url;
+      if (url && decodeSufUrl(url)) { itemsLoadReceipt(sufUrl(url)); return; }
+      inp.disabled = false;
+      itemsLinkMsg(esc(t("items.linkFail")), true);
+    }, function (msg, kind) {
+      inp.disabled = false;
+      itemsLinkMsg(esc(kind === "network" ? t("err.network") : t("items.linkFail")), true);
+    });
+    return;
+  }
+  // вставили не то (или набрали явно не ссылку) — сразу говорим; пока печатают начало ссылки — молчим
+  if (pasted || /\s/.test(s) || !/^h(t(t(p(s(:(\/(\/)?)?)?)?)?)?)?/i.test(s)) itemsLinkMsg(esc(t("items.notLink")), true);
+  else itemsLinkMsg("");
 }
+el("itBody").addEventListener("input", function (e) {
+  if (e.target.id === "itLink") itemsLinkTyped(e.target, e.inputType === "insertFromPaste" || e.inputType === "insertReplacementText");
+});
+el("itBody").addEventListener("change", function (e) { if (e.target.id === "itLink" && !e.target.disabled) itemsLinkTyped(e.target, true); });
+el("itBody").addEventListener("keydown", function (e) {
+  if (e.target.id === "itLink" && e.key === "Enter") { e.preventDefault(); itemsLinkTyped(e.target, true); }
+});
 function itemsPasted(s) {
   var url = String(s || "").trim().split(/\s+/).filter(isSufUrl)[0] || "";
   if (url && decodeSufUrl(url)) { itemsLoadReceipt(sufUrl(url)); return; }
@@ -414,7 +442,7 @@ function resolveReceiptLink(link, onSuf) {
 }
 // на компьютере — ⌘V / Ctrl+V прямо на экране позиций
 document.addEventListener("paste", function (e) {
-  if (!itv.open || itv.sheet) return;
+  if (!itv.open || itv.sheet || (e.target && e.target.id === "itLink")) return;
   var s = (e.clipboardData || window.clipboardData).getData("text") || "";
   if (isSufUrl(s.trim()) || receiptLinkOf(s)) { e.preventDefault(); itemsPasted(s); }
 });
