@@ -613,3 +613,4 @@ button.it-chip { font-family:inherit; }
 /* шторка позиции выше обычной, а «Готово» и корзина всегда видны внизу — категорий бывает много */
 .lbl-panel.it-panel { max-height:calc(100% - 24px); }
 .it-sbtns { position:sticky; bottom:calc(-1 * max(20px, env(safe-area-inset-bottom))); margin:14px -16px calc(-1 * max(20px, env(safe-area-inset-bottom))); padding:10px 16px max(20px, env(safe-area-inset-bottom)); background:var(--card); box-shadow:0 -1px 0 var(--line); z-index:2; }
+.amount-field { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; } /* долгое нажатие — своя вставка из буфера, без системного меню */
