@@ -564,8 +564,15 @@ button.it-chip { font-family:inherit; }
 .it-etitle { font-size:15px; font-weight:600; }
 .it-etext { font-size:13px; color:var(--muted); line-height:1.4; margin-top:6px; }
 .it-etext.big { font-size:15px; color:var(--text); margin-top:0; }
-.it-paste { display:inline-flex; align-items:center; gap:6px; margin-top:8px; color:var(--accent); }
-.it-paste svg { width:16px; height:16px; }
+.it-link { display:flex; align-items:center; gap:8px; height:50px; margin-top:8px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--field); color:var(--accent); text-align:left; }
+.it-link:focus-within { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.it-link svg { width:18px; height:18px; flex:0 0 auto; }
+.it-link input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:var(--text); font-size:16px; }
+.it-link input::placeholder { color:var(--muted); }
+.it-linkmsg { min-height:0; font-size:13px; color:var(--muted); margin-top:6px; text-align:left; padding:0 4px; }
+.it-linkmsg:empty { display:none; }
+.it-linkmsg.err { color:var(--danger); }
+.it-linkmsg .it-spin { display:inline-block; width:12px; height:12px; margin-right:6px; vertical-align:-1px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
 .btn.sec { background:transparent; color:var(--accent); box-shadow:inset 0 0 0 1px var(--line); }
 /* шторка позиции */
 .it-shead { margin-bottom:12px; }
