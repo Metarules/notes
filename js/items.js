@@ -390,14 +390,33 @@ function itemsPaste() {
 }
 function itemsPasted(s) {
   var url = String(s || "").trim().split(/\s+/).filter(isSufUrl)[0] || "";
-  if (!url || !decodeSufUrl(url)) { toast(t("items.pasteNone"), false, TOAST_LONG_MS); return; }
-  itemsLoadReceipt(sufUrl(url));
+  if (url && decodeSufUrl(url)) { itemsLoadReceipt(sufUrl(url)); return; }
+  var link = receiptLinkOf(s);
+  if (link) { resolveReceiptLink(link, itemsLoadReceipt); return; }
+  toast(t("items.pasteNone"), false, TOAST_LONG_MS);
+}
+// Ссылка на электронный чек магазина (Maxi присылает PDF «digitalni račun»): одна ссылка https без пробелов.
+// Сервер открывает документ и находит в нём ссылку на тот же чек на сайте Налоговой (apiReceiptLink).
+function receiptLinkOf(text) {
+  var s = String(text || "").trim();
+  return /^https:\/\/[^\s\/]+\/\S+$/.test(s) && s.length <= 600 && !isSufUrl(s) ? s : "";
+}
+function resolveReceiptLink(link, onSuf) {
+  toast(t("items.linkOpening"), false, TOAST_LONG_MS);
+  call("apiReceiptLink", [link], function (res) {
+    var url = res && res.url;
+    hideToast();
+    if (!url || !decodeSufUrl(url)) { toast(t("items.linkFail"), true, TOAST_LONG_MS); return; }
+    onSuf(sufUrl(url));
+  }, function (msg, kind) {
+    toast(kind === "network" ? t("err.network") : t("items.linkFail"), kind === "network" ? "net" : true, TOAST_LONG_MS);
+  });
 }
 // на компьютере — ⌘V / Ctrl+V прямо на экране позиций
 document.addEventListener("paste", function (e) {
   if (!itv.open || itv.sheet) return;
   var s = (e.clipboardData || window.clipboardData).getData("text") || "";
-  if (isSufUrl(s.trim())) { e.preventDefault(); itemsPasted(s); }
+  if (isSufUrl(s.trim()) || receiptLinkOf(s)) { e.preventDefault(); itemsPasted(s); }
 });
 function itemsRetry() { var it = state.items; if (it && it.receipt) itemsLoadReceipt(it.receipt); }
 // QR или ссылка чека на экране позиций: загрузить позиции; ручные позиции — сначала спросить, заменить ли их
