@@ -493,7 +493,6 @@ html:not(.desk) .amount-field .scan-desk { display:none; }
 .scan-shot span { display:block; width:100%; height:100%; border-radius:50%; background:#fff; }
 .scan-shot:active span { background:#d1d5db; }
 .scan-shot:disabled { opacity:.5; }
-/* QR чека: магазин ещё узнаётся на сайте Налоговой — строка мерцает, пока ждём */
-.amount-field .src.looking { animation:srcPulse 1.2s ease-in-out infinite; }
-@keyframes srcPulse { 0%, 100% { opacity:1; } 50% { opacity:.45; } }
-@media (prefers-reduced-motion: reduce) { .amount-field .src.looking { animation:none; } }
+/* QR чека: источник ещё узнаётся на сайте Налоговой — маленькая крутилка на месте его названия */
+.amount-field .src .src-spin { display:inline-block; width:10px; height:10px; margin-top:1px; vertical-align:top; border:1.5px solid var(--line); border-top-color:var(--muted); border-radius:50%; animation:spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .amount-field .src .src-spin { animation-duration:2.4s; } }
