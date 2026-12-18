@@ -558,7 +558,12 @@ function matchUse() {
   var op = s.list[s.sel];
   closeItemSheet();
   // чек пришёл из очереди (ссылка) — он разобран: убираем его из очереди, разбор очереди заканчиваем
-  if (state.opMode && isReceiptOp(state.opText)) { var q = opQueue(); if (q[0] === state.opText) { q.shift(); opQueue(q); } state.opMode = false; state.opText = ""; }
+  if (state.opMode && isReceiptOp(state.opText)) {
+    markReceiptDone(state.opText);
+    clearClipboard(); // ссылка ещё в буфере — иначе шорткат снова положит её в очередь
+    var q = opQueue(); if (q[0] === state.opText) { q.shift(); opQueue(q); }
+    state.opMode = false; state.opText = "";
+  }
   resetForm();
   startEditOp(op, "history");
   openItems();
@@ -580,4 +585,17 @@ function openReceiptOp(s) {
   s = String(s).trim();
   if (isSufUrl(s)) onQr(sufUrl(s));
   else resolveReceiptLink(s, onQr);
+}
+// Разобранные ссылки на чек (сохранили, добавили к операции, удалили из очереди) — помним последние RECEIPT_DONE_MAX:
+// ссылка часто остаётся в буфере, и шорткат при следующем открытии положил бы её в очередь снова
+var RECEIPT_DONE_MAX = 50;
+function receiptDoneKey(s) { s = String(s || "").trim(); return isSufUrl(s) ? "suf:" + receiptKey(s) : s; }
+function receiptDone(s) { try { return (JSON.parse(store("receiptsDone") || "[]") || []).indexOf(receiptDoneKey(s)) > -1; } catch (e) { return false; } }
+function markReceiptDone(s) {
+  if (!isReceiptOp(s)) return;
+  var l = [];
+  try { l = JSON.parse(store("receiptsDone") || "[]") || []; } catch (e) {}
+  var k = receiptDoneKey(s);
+  l = l.filter(function (x) { return x !== k; }).concat([k]).slice(-RECEIPT_DONE_MAX);
+  store("receiptsDone", JSON.stringify(l));
 }
