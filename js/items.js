@@ -77,10 +77,11 @@ var LINK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 // изменение операции: позиции — её (копия), у трат без id позиций быть не может (сервер их не найдёт)
 function itemsForEdit(op) {
   if (!op || !op.id) return null;
-  var list = (op.items || []).map(function (x) { return { n: x.n, q: x.q, u: x.u || "", s: x.s, c: x.c || "" }; });
+  var raw = (op.items || []).map(function (x) { return { n: x.n, q: Number(x.q) || 1, u: x.u || "", s: Number(x.s) || 0, c: x.c || "" }; });
+  var list = mergeItems(raw); // сохранённые раньше одинаковые позиции — тоже одной строкой (сохранятся так при «Сохранить»)
   // чек есть, а позиций нет — значит, они не загрузились: экран позиций предложит повторить
   return { list: list, receipt: op.receipt || "", status: op.receipt && !list.length ? "fail" : "", total: 0,
-    fromReceipt: !!op.receipt && list.length > 0, deleted: false, changed: false };
+    fromReceipt: !!op.receipt && list.length > 0, deleted: false, changed: list.length < raw.length };
 }
 // позиции из журнала чека: категория — запомненная для товара, иначе как у траты
 function itemsFromJournal(journal) {

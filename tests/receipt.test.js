@@ -49,4 +49,8 @@ check("позиции: скидка вычтена", pj.items[1], { n: "Mleveni 
 check("позиции: весовая", pj.items[2], { n: "BANANA", q: 1.066, u: "kg", s: 127.91 });
 check("позиции: длинное название", pj.items[3], { n: "Vrlo dugačak naziv artikla koji se prelama u drugi red 1kg", s: 1249.99 });
 check("позиции: пусто", { n: ctx.parseJournal("").items.length }, { n: 0 });
+var J2 = ["Назив   Цена         Кол.         Укупно", "1071001 Satenska jastučnica E/KOM (Ђ)", "       750,00          1          750,00", "1071001 Satenska jastučnica E/KOM (Ђ)", "       750,00          1          750,00",
+  "Hleb/KOM (Е)", "        99,99          1           99,99", "1071001 Satenska jastučnica E/KOM (Ђ)", "       750,00          2        1.500,00", "----------------------------------------"].join("\n");
+var pj2 = ctx.parseJournal(J2);
+check("одинаковые позиции — одной строкой", { n: pj2.items.length, a: JSON.stringify(pj2.items[0]), b: pj2.items[1].n }, { n: 2, a: JSON.stringify({ n: "Satenska jastučnica E", q: 4, u: "", s: 3000 }), b: "Hleb" });
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");

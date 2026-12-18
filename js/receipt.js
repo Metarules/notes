@@ -225,9 +225,23 @@ function parseJournal(text) {
     var unit = "", um = full.match(/\s*\/\s*([^\/()]{1,10}?)\s*\(([^)]{1,4})\)\s*$/);
     if (um) { unit = um[1].trim().toLowerCase(); full = full.slice(0, um.index); }
     else full = full.replace(/\s*\([^)]{1,4}\)\s*$/, "");
-    full = full.trim() || "?";
+    full = full.replace(/^\d{5,}\s+/, "").trim() || "?"; // «1071001 Satenska jastučnica» — артикул магазина в начале не нужен
     items.push({ n: full.slice(0, 120), q: isFinite(q) && q > 0 ? q : 1, u: /^(kg|кг)$/.test(unit) ? "kg" : "", s: Math.round(sum * 100) / 100 });
     if (!isFinite(price)) continue;
   }
-  return { items: items, total: total };
+  return { items: mergeItems(items), total: total };
+}
+// Одинаковые позиции подряд или вразброс (касса пробивала каждую штуку отдельно: 4 × «Satenska jastučnica 750,00») —
+// одной строкой «4 × 750,00». Одинаковые — то же название, единица и цена за штуку (со скидкой)
+function mergeItems(items) {
+  var out = [], at = {};
+  items.forEach(function (x) {
+    var price = x.q ? Math.round(x.s / x.q * 100) / 100 : x.s;
+    var k = x.n.toLowerCase() + "|" + x.u + "|" + price + "|" + (x.c || "");
+    var y = at[k];
+    if (!y) { at[k] = y = { n: x.n, q: 0, u: x.u, s: 0 }; if (x.c !== undefined) y.c = x.c; out.push(y); }
+    y.q = Math.round((y.q + x.q) * 1000) / 1000;
+    y.s = Math.round((y.s + x.s) * 100) / 100;
+  });
+  return out;
 }
