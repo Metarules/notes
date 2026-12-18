@@ -231,6 +231,10 @@ function navDropEdit() {
 window.addEventListener("popstate", function () {
   if (nav.skip > 0) { nav.skip--; return; }
   var v = navState();
+  // «назад» с экрана позиций (items.js) — на форму, с которой его открыли
+  if (itv.open && v !== "items") { closeItems(); if (v === "edit" || v === "add") return; }
+  // «вперёд» на экран позиций, который уже закрыт, — шагаем обратно
+  if (v === "items" && !itv.open) { nav.skip++; history.back(); return; }
   if (v === "edit") {
     if (state.editing) return;
     // «вперёд» на Изменение, которое уже закрыто (сохранено): шагаем обратно на Историю —
@@ -255,6 +259,7 @@ window.addEventListener("popstate", function () {
 // back — вернулись системной «назад» с операций категории: статистику не перезапрашиваем и встаём на прежнее место
 function showTab(name, back) {
   if (state.editing && name === "add") return;
+  if (itv.open) closeItems(); // экран позиций (items.js) — поверх формы
   var h = name === "history", st = name === "settings", c = name === "cat";
   closeCurPanel();
   closeKbd();

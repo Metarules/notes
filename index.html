@@ -22,8 +22,8 @@
   <link rel="icon" href="icons/icon-192.png?v=2">
   <title>Бюджет</title>
   <!-- тема — до отрисовки страницы, чтобы не мигала светлая; отдельным файлом: встроенные скрипты запрещены (CSP) -->
-  <script src="js/theme-init.js?v=166"></script>
-  <link rel="stylesheet" href="style.css?v=166">
+  <script src="js/theme-init.js?v=167"></script>
+  <link rel="stylesheet" href="style.css?v=167">
 </head>
 <body>
   <div id="loader" class="loader">
@@ -71,7 +71,9 @@
         <!-- «Пропустить» — только когда от шортката пришло больше одной операции; номер операции — на «Сохранить» -->
         <div class="save-row">
           <!-- «Позже» / «Удалить» — во время разбора очереди (sms.js, skipOp); «Удалить» — только при изменении операции; удаляет сразу, вверху — «Удалено · Отменить» -->
-          <button class="btn del-btn hidden" id="delBtn" data-act="deleteEdited"><span data-i18n="delete">Удалить</span></button>
+          <button class="btn del-btn sq hidden" id="delBtn" data-act="deleteEdited" aria-label="Удалить" data-i18n-aria="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          <!-- чек траты (items.js): без позиций — «🧾+» (добавить), с позициями — «🧾 N» (экран позиций) -->
+          <button class="btn items-btn sq hidden" id="itemsBtn" data-act="openItems"></button>
           <button class="btn skip-btn hidden" id="skipBtn" data-act="skipOp"><span id="skipLbl">Позже</span></button>
           <button class="btn" id="saveBtn" data-act="save" disabled>Сохранить</button>
         </div>
@@ -95,6 +97,9 @@
         </div>
       </div>
     </section>
+
+    <!-- позиции траты (items.js): из QR чека или вручную, у каждой — своя категория -->
+    <section id="view-items" class="hidden"><div id="itBody"></div></section>
 
     <section id="view-settings" class="hidden">
       <div class="card setlist">
@@ -240,30 +245,45 @@
     </div>
   </div>
 
+  <!-- шторка позиции (items.js): категория, изменение, новая позиция -->
+  <div id="itSheet" class="lbl-sheet hidden" aria-hidden="true">
+    <div id="itShade" class="lbl-shade"></div>
+    <div id="itPanel" class="lbl-panel it-panel" role="dialog"></div>
+  </div>
+  <!-- «Заменить позиции чеком?» (items.js) -->
+  <div id="itDlg" class="it-dlg hidden" role="alertdialog" aria-labelledby="itDlgTitle">
+    <div class="it-dlg-box">
+      <div id="itDlgTitle" class="ttl"></div>
+      <p id="itDlgText"></p>
+      <div class="it-dlg-btns"><button class="btn sec" data-act="itDlgNo" data-i18n="exp.cancel">Отмена</button><button class="btn" data-act="itDlgYes" data-i18n="items.replace">Заменить</button></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <!-- скрипты страницы: обычные (не модули), по порядку — app.js с запуском последним.
        ?v= — номер релиза страницы: после обновления телефон не возьмёт старый файл из кэша -->
-  <script src="js/i18n.js?v=166"></script>
-  <script src="js/core.js?v=166"></script>
-  <script src="js/sounds.js?v=166"></script>
-  <script src="js/api.js?v=166"></script>
-  <script src="js/auth.js?v=166"></script>
-  <script src="js/parse.js?v=166"></script>
-  <script src="js/receipt.js?v=166"></script>
-  <script src="js/sms.js?v=166"></script>
-  <script src="js/theme.js?v=166"></script>
-  <script src="js/stats.js?v=166"></script>
-  <script src="js/layout.js?v=166"></script>
-  <script src="js/queue.js?v=166"></script>
-  <script src="js/form.js?v=166"></script>
-  <script src="js/keypad.js?v=166"></script>
-  <script src="js/labels.js?v=166"></script>
-  <script src="js/scan.js?v=166"></script>
-  <script src="js/history.js?v=166"></script>
-  <script src="js/catops.js?v=166"></script>
-  <script src="js/export.js?v=166"></script>
-  <script src="js/actions.js?v=166"></script>
-  <script src="js/app.js?v=166"></script>
+  <script src="js/i18n.js?v=167"></script>
+  <script src="js/core.js?v=167"></script>
+  <script src="js/sounds.js?v=167"></script>
+  <script src="js/api.js?v=167"></script>
+  <script src="js/auth.js?v=167"></script>
+  <script src="js/parse.js?v=167"></script>
+  <script src="js/receipt.js?v=167"></script>
+  <script src="js/sms.js?v=167"></script>
+  <script src="js/theme.js?v=167"></script>
+  <script src="js/stats.js?v=167"></script>
+  <script src="js/layout.js?v=167"></script>
+  <script src="js/queue.js?v=167"></script>
+  <script src="js/form.js?v=167"></script>
+  <script src="js/keypad.js?v=167"></script>
+  <script src="js/labels.js?v=167"></script>
+  <script src="js/scan.js?v=167"></script>
+  <script src="js/history.js?v=167"></script>
+  <script src="js/catops.js?v=167"></script>
+  <script src="js/items.js?v=167"></script>
+  <script src="js/export.js?v=167"></script>
+  <script src="js/actions.js?v=167"></script>
+  <script src="js/app.js?v=167"></script>
 </body>
 </html>

@@ -496,3 +496,93 @@ html:not(.desk) .amount-field .scan-desk { display:none; }
 /* QR чека: источник ещё узнаётся на сайте Налоговой — маленькая крутилка на месте его названия */
 .amount-field .src .src-spin { display:inline-block; width:10px; height:10px; margin-top:1px; vertical-align:top; border:1.5px solid var(--line); border-top-color:var(--muted); border-radius:50%; animation:spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .amount-field .src .src-spin { animation-duration:2.4s; } }
+
+/* ---------- позиции траты (items.js) ---------- */
+/* кнопки-значки в строке «Сохранить»: корзина при изменении и чек — квадратные, той же высоты */
+.save-row .btn.sq { flex:0 0 56px; padding:0; display:flex; align-items:center; justify-content:center; gap:3px; }
+.save-row .btn.sq svg { width:22px; height:22px; flex:0 0 auto; }
+.btn.items-btn { position:relative; width:auto; background:var(--accent-soft); color:var(--accent); }
+.btn.items-btn.empty { background:transparent; box-shadow:inset 0 0 0 1px var(--line); }
+.btn.items-btn.warn { background:var(--warn-bg); color:var(--warn); }
+.btn.items-btn .it-n { font-size:16px; font-weight:600; }
+.btn.items-btn .it-plus { position:absolute; top:7px; right:9px; width:13px; height:13px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; }
+.btn.items-btn .it-plus svg { width:9px; height:9px; }
+.btn.items-btn .it-bang { position:absolute; top:6px; right:8px; width:15px; height:15px; border-radius:50%; background:var(--warn); color:var(--warn-bg); font-size:11px; font-weight:700; line-height:15px; text-align:center; }
+.btn.items-btn .it-spin, .it-bar .spinner.sm { display:inline-block; width:12px; height:12px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+.btn.items-btn .it-spin { position:absolute; top:6px; right:7px; }
+/* категории, куда ушли позиции: пунктир и сумма */
+.chip.part { border:1.5px dashed var(--accent); }
+.chip .part-sum { font-size:11px; line-height:1; color:var(--accent); font-weight:600; }
+.grid.compact .chip .part-sum { margin-left:2px; }
+/* история: смешанная трата — значки категорий; значок чека у трат с позициями */
+.mix { display:inline-flex; gap:3px; vertical-align:-1px; }
+.mix-ico { font-size:13px; line-height:1; }
+.mix-more { font-size:12px; color:var(--muted); }
+.rcpt-mark { display:inline-block; margin-left:5px; color:var(--muted); vertical-align:-2px; }
+.rcpt-mark svg { width:13px; height:13px; display:block; }
+/* экран позиций */
+.it-head { position:relative; text-align:center; margin:4px 0 12px; padding:0 52px; min-height:44px; }
+.it-head .ttl { font-size:17px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.it-head .sub { font-size:13px; color:var(--muted); margin-top:2px; }
+.it-cam { position:absolute; right:0; top:0; width:44px; height:44px; border:0; border-radius:12px; background:var(--card); color:var(--accent); display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px var(--shadow); }
+.it-cam svg { width:20px; height:20px; }
+.it-chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:12px; }
+.it-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--text); font-size:13px; font-variant-numeric:tabular-nums; }
+button.it-chip { font-family:inherit; }
+.it-bar { display:flex; align-items:center; gap:10px; margin-bottom:12px; padding:8px 8px 8px 12px; border-radius:12px; background:var(--card); font-size:14px; line-height:1.3; }
+.it-bar .txt { flex:1; min-width:0; }
+.it-bar .btn { width:auto; margin:0; padding:7px 12px; font-size:14px; display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+.it-bar .btn svg { width:15px; height:15px; }
+.it-bar.warn { background:var(--warn-bg); color:var(--warn); }
+.it-bar.warn .ico svg { width:20px; height:20px; display:block; }
+.it-bar.over { background:var(--card); color:var(--danger); box-shadow:inset 0 0 0 1px var(--danger); }
+.it-cap { display:flex; align-items:center; justify-content:center; gap:8px; width:max-content; max-width:100%; margin:0 auto 10px; padding:4px 4px 4px 12px; border-radius:999px; background:var(--card); border:1px solid var(--line); font-size:13px; }
+.it-cap button { border:0; border-radius:999px; background:var(--accent); color:#fff; padding:5px 10px; font-size:13px; font-family:inherit; }
+.it-list .tx { gap:12px; padding:10px 12px; }
+.it-static { position:relative; display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border:0; background:var(--card); color:var(--text); font-size:15px; text-align:left; }
+.it-list > * + *::before { content:""; position:absolute; top:0; left:12px; right:12px; height:1px; background:var(--line); z-index:2; pointer-events:none; }
+.it-list .row + .row::after { display:none; }
+.it-opcat { min-height:48px; }
+.it-opcat .lbl { flex:1; }
+.it-opcat .chev, .it-opcat .val { color:var(--muted); }
+.it-opcat .val { color:var(--text); }
+.it-ico { flex:0 0 44px; height:44px; border-radius:12px; background:var(--bg); font-size:22px; display:flex; align-items:center; justify-content:center; }
+.it-ico.own { background:var(--accent-soft); box-shadow:inset 0 0 0 1.5px var(--accent); }
+.it-name { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.it-name.rest { color:var(--muted); font-style:italic; }
+.it-list .tx-sub { margin-top:2px; font-size:12px; }
+.it-sum { font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.it-add { color:var(--accent); min-height:48px; padding:14px 12px; }
+.it-add svg { width:20px; height:20px; }
+.it-empty { text-align:center; padding:22px 16px; }
+.it-empty .btn { display:flex; align-items:center; justify-content:center; gap:8px; }
+.it-empty .btn svg { width:20px; height:20px; }
+.it-empty .spinner.sm { margin:4px auto 10px; }
+.it-eico { color:var(--muted); display:flex; justify-content:center; margin-bottom:10px; }
+.it-eico svg { width:36px; height:36px; }
+.it-eico.warn { color:var(--warn); }
+.it-etitle { font-size:15px; font-weight:600; }
+.it-etext { font-size:13px; color:var(--muted); line-height:1.4; margin-top:6px; }
+.it-etext.big { font-size:15px; color:var(--text); margin-top:0; }
+.it-paste { display:inline-flex; align-items:center; gap:6px; margin-top:8px; color:var(--accent); }
+.it-paste svg { width:16px; height:16px; }
+.btn.sec { background:transparent; color:var(--accent); box-shadow:inset 0 0 0 1px var(--line); }
+/* шторка позиции */
+.it-shead { margin-bottom:12px; }
+.it-shead .ttl { font-size:17px; font-weight:600; }
+.it-shead .sub { font-size:13px; color:var(--muted); margin-top:2px; }
+.it-flabel { display:block; font-size:13px; color:var(--muted); margin:10px 2px 4px; }
+.it-field { display:block; width:100%; height:46px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--field); color:var(--text); font-size:17px; outline:none; }
+.it-field:focus { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.it-asop { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--field); color:var(--text); font-size:15px; text-align:left; }
+.it-asop .emo { font-size:20px; }
+.it-asop.on { border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent); }
+.it-grid { margin-top:8px; }
+.it-sbtns { margin-top:14px; }
+/* диалог «Заменить позиции чеком?» */
+.it-dlg { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; padding:24px; animation:lbl-fade .2s ease; }
+.it-dlg-box { width:100%; max-width:340px; background:var(--card); border-radius:16px; padding:18px 16px 16px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.3); }
+.it-dlg-box .ttl { font-size:17px; font-weight:600; }
+.it-dlg-box p { font-size:14px; color:var(--muted); line-height:1.45; margin:8px 0 14px; }
+.it-dlg-btns { display:flex; gap:8px; }
+.it-dlg-btns .btn { margin:0; }

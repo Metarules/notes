@@ -74,8 +74,9 @@ function qrInCanvas(canvas) {
 }
 
 // ---------- экран сканера ----------
+// itv.scanTarget (items.js) — сканер открыт с экрана позиций: нужен только QR фискального чека
 function openScan() {
-  if (state.editing) return;
+  if (state.editing && !itv.scanTarget) return;
   closeKbd();
   closeCurPanel();
   // на компьютере камера для чека неудобна — сразу выбор файла; без камеры на странице — системная камера
@@ -100,6 +101,7 @@ function showScan(cam) {
 function scanRetry() { if (scan.cam && scan.open) startCamera(); else closeScan(); }
 function closeScan() {
   scan.open = false;
+  itv.scanTarget = false;
   scan.seq++;
   stopCamera();
   setScanBusy(false);
@@ -219,7 +221,12 @@ function processImage(src, w, h) {
   setScanBusy(true);
   (function tryNext() {
     if (seq !== scan.seq) return;
-    if (!sizes.length) { setScanBusy(false); readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); return; } // QR нет — текст фото
+    if (!sizes.length) {
+      setScanBusy(false);
+      if (itv.scanTarget) { toast(t("items.needQr"), true, TOAST_LONG_MS); scanRetry(); return; } // позициям нужен QR, текст фото не поможет
+      readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); // QR нет — текст фото
+      return;
+    }
     qrInCanvas(toCanvas(src, w, h, sizes.shift())).then(function (url) {
       if (seq !== scan.seq) return;
       if (url) { setScanBusy(false); onQr(url); } else tryNext();
@@ -355,6 +362,13 @@ function showOcrProgress(m) {
 // QR оплаты счёта (Инфостан, EPS…): получатель, сумма и валюта — прямо из кода, без сервера
 // QR фискального чека: сумма, валюта и дата — сразу из самого QR; магазин — с сайта Налоговой, когда ответит сервер
 function onQr(url) {
+  if (itv.scanTarget) { // экран позиций: только фискальный чек
+    if (!isSufUrl(url) || !decodeSufUrl(url)) { toast(t("items.needQr"), true); return; }
+    haptic(2);
+    closeScan();
+    itemsLoadReceipt(sufUrl(url));
+    return;
+  }
   if (isIpsQr(url)) {
     var b = decodeIpsQr(url);
     if (!b) return; // в QR счёта нет суммы — ищем дальше (можно снять фото)
@@ -369,12 +383,14 @@ function onQr(url) {
   closeScan();
   r.merchant = "";
   var id = applyScan(r);
+  itemsStartScan(sufUrl(url)); // позиции чека придут вместе с магазином (items.js)
   // пока сервер узнаёт магазин — под суммой «Узнаю магазин…»; «Сохранить» в это время подождёт ответа (form.js)
   state.prefill.lookup = true;
   renderOpUi();
-  var finish = function (merchant) {
+  var finish = function (merchant, journal, ok) {
     var p = state.prefill;
     if (!p || p.scan !== id || !p.lookup) return; // форму уже сохранили или заменили, или уже не ждём
+    itemsGotJournal(journal, ok);
     p.lookup = false;
     clearTimeout(timer);
     if (merchant) {
@@ -386,8 +402,8 @@ function onQr(url) {
   };
   // не ждём дольше SCAN_LOOKUP_MS: сумма и дата уже в форме, без магазина операция тоже сохранится
   var timer = setTimeout(function () { finish(""); }, SCAN_LOOKUP_MS);
-  call("apiScanQr", [sufUrl(url)], function (res) { finish(res && res.merchant || ""); },
-    function () { finish(""); }); // магазин не узнали (нет связи, сайт Налоговой не ответил)
+  call("apiScanQr", [sufUrl(url)], function (res) { finish(res && res.merchant || "", res && res.journal, true); },
+    function () { finish("", "", false); }); // магазин не узнали (нет связи, сайт Налоговой не ответил)
 }
 
 // ---------- в форму ----------

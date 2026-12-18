@@ -36,7 +36,8 @@ function catMatch(x) {
   var c = catv.cur, n = Number(x.amount);
   // операции метки (labels.js): та метка, любой знак, дата внутри промежутка
   if (c.tag) return cleanLabel(x.label).toLowerCase() === c.tag.toLowerCase() && x.dayKey >= c.from && x.dayKey <= c.to;
-  return String(x.categoryId) === c.id && (c.kind === "income" ? n > 0 : n < 0) && x.dayKey >= c.from && x.dayKey <= c.to;
+  // трата с позициями (items.js) — и в категориях своих позиций
+  return opHasCategory(x, c.id) && (c.kind === "income" ? n > 0 : n < 0) && x.dayKey >= c.from && x.dayKey <= c.to;
 }
 function oldestKey(list) { return list.length ? list[list.length - 1].dayKey || "" : ""; }
 function maxRow(list) { return list.reduce(function (m, x) { return Math.max(m, Number(x.row) || 0); }, 0); }
