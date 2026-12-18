@@ -153,7 +153,11 @@ function pasteFromClipboard() {
         if (img) return state.editing ? null : img.then(scanBlob); // при изменении операции чек в форму не вставляем
         if (txt) return txt.then(function (b) { return b.text(); }).then(function (s) { if (s) pasteAmountText(s); else toast(t("form.pasteEmpty"), false, TOAST_LONG_MS); });
         toast(t("form.pasteEmpty"), false, TOAST_LONG_MS);
-      }).catch(function () { pasteTextFromClipboard(); });
+      }).catch(function (err) {
+        // iOS отказала в картинке (или её нет) — пробуем текст в том же нажатии; не вышло и с ним — причина в уведомлении
+        try { navigator.clipboard.readText().then(function (s) { if (s) pasteAmountText(s); else toast(t("form.pasteEmpty"), false, TOAST_LONG_MS); },
+          function () { toast(t("form.pasteEmpty") + (err && err.name ? " (" + err.name + ")" : ""), false, TOAST_LONG_MS); }); } catch (e) { toast(t("form.pasteEmpty"), false, TOAST_LONG_MS); }
+      });
       return;
     }
   } catch (e) {}
@@ -189,11 +193,17 @@ function pasteTextFromClipboard() {
     // пузырь «Вставить») только прямо в обработчике касания, а не из таймера
     kbd.pasteT = setTimeout(function () { kbd.pasteDone = true; haptic(1); field.classList.add("held"); }, KBD_PASTE_HOLD_MS);
   });
-  field.addEventListener("pointerup", function () {
+  // iOS считает касание «действием пользователя» (можно читать буфер) только в touchend и click — не в pointerup;
+  // после долгого нажатия click не приходит, поэтому палец — через touchend, мышь — через pointerup
+  function heldUp(e) {
     clearTimeout(kbd.pasteT);
     field.classList.remove("held");
-    if (kbd.pasteDone) pasteFromClipboard();
-  });
+    if (!kbd.pasteDone) return;
+    if (e.cancelable) e.preventDefault(); // без системного выделения и меню на долгом нажатии
+    pasteFromClipboard();
+  }
+  field.addEventListener("touchend", heldUp, { passive: false });
+  field.addEventListener("pointerup", function (e) { if (e.pointerType === "mouse") heldUp(e); else { clearTimeout(kbd.pasteT); field.classList.remove("held"); } });
   // палец ушёл с поля до отпускания — не вставляем (после pointerup тоже приходит pointerleave: флаг не трогаем, его ждёт click)
   ["pointercancel", "pointerleave"].forEach(function (ev) { field.addEventListener(ev, function () { clearTimeout(kbd.pasteT); field.classList.remove("held"); }); });
   field.addEventListener("contextmenu", function (e) { e.preventDefault(); }); // без системного меню на долгом нажатии
