@@ -58,15 +58,18 @@ function drawCat() {
   var html = "", lastDay = null;
   list.forEach(function (r) {
     if (r.dayKey !== lastDay) { html += (lastDay !== null ? '</div>' : '') + dayHead(r.dayKey) + '<div class="daygroup">'; lastDay = r.dayKey; }
-    var n = Number(r.amount);
+    var n = Number(r.amount), part = catPart(r), eur = r.amountEUR;
+    // трата разбита на позиции (items.js): здесь — только её часть в этой категории, а вся сумма — в подписи
+    if (part !== null) { eur = typeof eur === "number" && n ? Math.round(eur * part / Math.abs(n) * 100) / 100 : ""; n = n < 0 ? -part : part; }
+    var whole = part !== null ? '<span class="of">' + esc(t("cat.ofWhole", { sum: fmtNum(Number(r.amount)) + " " + r.currencyId })) + '</span>' + RECEIPT_MARK : "";
     html += '<div class="row' + (r.pending ? " saving" : "") + '" data-k="' + esc(opKey(r)) + '">' +
       '<button class="swipe-del">' + esc(t("delete")) + HZ + '</button>' +
       '<div class="card tx"><div class="tx-main">' +
       '<div><span class="amount' + (n > 0 ? " pos" : "") + '">' + esc(fmtNum(n)) + " " + esc(r.currencyId) + '</span>' +
-      (r.amountEUR !== "" && r.currencyId !== "EUR" ? ' <span class="muted">' + esc(fmtNum(r.amountEUR)) + ' EUR</span>' : '') + '</div>' +
+      (eur !== "" && r.currencyId !== "EUR" ? ' <span class="muted">' + esc(fmtNum(eur)) + ' EUR</span>' : '') + '</div>' +
       // у метки — ещё и категория (в шапке её нет), у категории — метка операции
       (catv.cur.tag ? '<div class="tx-sub">' + esc(categoryName(r.categoryId) || r.categoryName || "") + (r.time ? ' · ' + esc(r.time) : '') + '</div>'
-        : r.time || r.label ? '<div class="tx-sub">' + esc(r.time || "") + labelHtml(r.label) + '</div>' : '') +
+        : r.time || r.label || whole ? '<div class="tx-sub">' + [esc(r.time || ""), whole].filter(Boolean).join(' · ') + labelHtml(r.label) + '</div>' : '') +
       (r.pending ? '<div class="tx-sub tx-status"><span class="q sending"><span class="q-spin"></span>' + esc(t("st.saving")) + '</span></div>' : '') +
       '</div></div></div>';
   });
@@ -89,6 +92,13 @@ bindSwipe(el("catList"), function (row, e) {
   startEditOp(r, "cat");
 });
 
+// часть траты в открытой категории, если трата разбита на позиции и не вся в ней; иначе null
+function catPart(r) {
+  if (catv.cur.tag || !r.items || !r.items.length) return null;
+  var split = itemsSplit(r.items, String(r.categoryId), r.amount), mine = 0;
+  split.forEach(function (p) { if (String(p[0]) === String(catv.cur.id)) mine = p[1]; });
+  return split.length > 1 ? mine : null;
+}
 // изменения из истории и формы (history.js, form.js): операцию меняют, убирают или возвращают
 function catReplace(old, now) {
   if (!catv.cur) return;
