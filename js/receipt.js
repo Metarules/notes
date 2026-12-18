@@ -191,3 +191,43 @@ function parseReceiptText(text, nameText) {
     at: receiptDate(joined)
   };
 }
+
+// ---------- позиции фискального чека ----------
+// Текст чека (journal) приносит сервер вместе с магазином (apiScanQr). Позиции — между заголовком
+// «Назив Цена Кол. Укупно» и чертой перед «Укупан износ»: строка (или две) с названием, затем строка
+// «цена количество сумма». Название кончается единицей и налоговой меткой: «Mleko 1l/KOM (Е)», «BANANA/KG (Е)».
+// Скидка — строка с отрицательной суммой: вычитается из позиции над ней (отдельно её не показываем).
+// → { items: [{ n, q, u, s }], total } — s положительная, u: "kg" для весовых, total — «Укупан износ» (или 0)
+var JOURNAL_NUM = "-?\\d{1,3}(?:\\.\\d{3})*(?:,\\d+)?|-?\\d+(?:,\\d+)?";
+var JOURNAL_LINE_RE = new RegExp("^\\s*(" + JOURNAL_NUM + ")\\s+(" + JOURNAL_NUM + ")\\s+(" + JOURNAL_NUM + ")\\s*$");
+function journalNum(s) { return Number(String(s).replace(/\./g, "").replace(",", ".")); }
+function parseJournal(text) {
+  var lines = String(text || "").split(/\r?\n/), items = [], total = 0, on = false, name = [];
+  for (var i = 0; i < lines.length; i++) {
+    var l = lines[i].replace(/\s+$/, ""), s = l.trim();
+    var tm = s.match(/^(?:Укупан износ|Ukupan iznos)\s*:\s*([\d.,]+)/i);
+    if (tm) { total = journalNum(tm[1]); on = false; continue; }
+    if (/^(Назив|Naziv)\s+(Цена|Cena)/i.test(s)) { on = true; name = []; continue; }
+    if (!on) continue;
+    if (/^[-=]{8,}$/.test(s)) { if (items.length) on = false; continue; }
+    if (!s) continue;
+    var m = JOURNAL_LINE_RE.exec(l);
+    if (!m) { name.push(s); continue; }
+    var price = journalNum(m[1]), q = journalNum(m[2]), sum = journalNum(m[3]);
+    var full = name.join(" ").replace(/\s+/g, " ").trim();
+    name = [];
+    if (!isFinite(sum)) continue;
+    if (sum < 0) { // скидка или сторно — из позиции над ней
+      var prev = items[items.length - 1];
+      if (prev) prev.s = Math.max(0, Math.round((prev.s + sum) * 100) / 100);
+      continue;
+    }
+    var unit = "", um = full.match(/\s*\/\s*([^\/()]{1,10}?)\s*\(([^)]{1,4})\)\s*$/);
+    if (um) { unit = um[1].trim().toLowerCase(); full = full.slice(0, um.index); }
+    else full = full.replace(/\s*\([^)]{1,4}\)\s*$/, "");
+    full = full.trim() || "?";
+    items.push({ n: full.slice(0, 120), q: isFinite(q) && q > 0 ? q : 1, u: /^(kg|кг)$/.test(unit) ? "kg" : "", s: Math.round(sum * 100) / 100 });
+    if (!isFinite(price)) continue;
+  }
+  return { items: items, total: total };
+}

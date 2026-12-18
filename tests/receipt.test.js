@@ -35,4 +35,18 @@ check("не SUF", { r: ctx.decodeSufUrl("https://example.com/?vl=abc") }, { r: n
 check("IPS QR Инфостан", ctx.decodeIpsQr("K:PR|V:01|C:1|R:160000000000000000|N:JKP INFOSTAN TEHNOLOGIJE\r\nBEOGRAD|I:RSD4567,89|P:PETAR PETROVIĆ\r\nULICA 1|SF:189|S:Račun za 11/2026|RO:97123") || {}, { amount: -4567.89, currencyId: "RSD", merchant: "JKP INFOSTAN TEHNOLOGIJE" });
 check("IPS без суммы", { r: ctx.decodeIpsQr("K:PR|V:01|C:1|R:160000000000000000|N:JKP X") }, { r: null });
 check("название только из уверенных строк", ctx.parseReceiptText("x7#q ]]kafe\nUKUPNO 450,00 RSD", "UKUPNO 450,00 RSD"), { amount: -450, merchant: "" });
+var J = ["============ ФИСКАЛНИ РАЧУН ============", "               103482850                ", "      DELHAIZE SERBIA DOO BEOGRAD       ",
+  "-------------ПРОМЕТ ПРОДАЈА-------------", "Артикли", "========================================", "Назив   Цена         Кол.         Укупно",
+  "Mleko ster.1.5% bez laktoze 1l/KOM (Е)  ", "       190,99          1          190,99", "Mleveni lan NP 100g/KOM (Ђ)             ", "        79,99          2          159,98",
+  "Попуст                                  ", "       -20,00          1          -20,00",
+  "BANANA/KG (Е)", "       119,99      1,066          127,91", "Vrlo dugačak naziv artikla koji se prelama", "u drugi red 1kg/KOM (Ђ)", "     1.249,99          1        1.249,99",
+  "----------------------------------------", "Укупан износ:                   1.428,93", "Платна картица:                 1.428,93",
+  "========================================", "Ознака       Име      Стопа        Порез", "Е           П-ПДВ   10,00%         76,72"].join("\r\n");
+var pj = ctx.parseJournal(J);
+check("позиции: число и итог", { n: pj.items.length, total: pj.total }, { n: 4, total: 1428.93 });
+check("позиции: первая", pj.items[0], { n: "Mleko ster.1.5% bez laktoze 1l", q: 1, u: "", s: 190.99 });
+check("позиции: скидка вычтена", pj.items[1], { n: "Mleveni lan NP 100g", q: 2, s: 139.98 });
+check("позиции: весовая", pj.items[2], { n: "BANANA", q: 1.066, u: "kg", s: 127.91 });
+check("позиции: длинное название", pj.items[3], { n: "Vrlo dugačak naziv artikla koji se prelama u drugi red 1kg", s: 1249.99 });
+check("позиции: пусто", { n: ctx.parseJournal("").items.length }, { n: 0 });
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");

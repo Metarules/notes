@@ -136,6 +136,7 @@ function renderOpUi() {
   skip.classList.toggle("drop", drop); // «Удалить» — красным, как на экране изменения
   el("skipLbl").textContent = t(drop ? "delete" : "op.later");
   el("delBtn").classList.toggle("hidden", !state.editing); // «Удалить» — только на экране «Изменение» (form.js)
+  renderItemsBtn(); // кнопка чека слева от «Сохранить» (items.js)
   var n = opQueue().length, badge = el("opBadge"), cnt = el("opCount"), was = Number(cnt.textContent) || 0;
   cnt.textContent = n ? String(n) : "";
   if (n && n < was) { // перезапуск анимации: снять класс, дать браузеру перерисовать, поставить снова

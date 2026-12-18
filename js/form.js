@@ -27,11 +27,13 @@ function splitName(name) {
 }
 function renderCategories() {
   if (!state.loaded) { el("catGrid").innerHTML = pendingBlock("pending"); updateSaveBtn(); return; }
+  // пунктирные — категории, куда ушли позиции чека (items.js), с суммой на них
+  var parts = itemsCatSums();
   el("catGrid").innerHTML = state.categories.map(function (c, i) {
-    var n = splitName(categoryLabel(c));
-    return '<button class="chip' + (sameId(c.categoryId, state.categoryId) ? " on" : "") + '" data-act="userPickCategory" data-arg="' + i + '">' +
+    var n = splitName(categoryLabel(c)), part = parts[c.categoryId];
+    return '<button class="chip' + (sameId(c.categoryId, state.categoryId) ? " on" : part ? " part" : "") + '" data-act="userPickCategory" data-arg="' + i + '">' +
       (n.emo ? '<span class="emo">' + esc(n.emo) + '</span>' : '') +
-      '<span class="name">' + esc(n.label) + '</span>' + HZ + '</button>';
+      '<span class="name">' + esc(n.label) + '</span>' + (part && !sameId(c.categoryId, state.categoryId) ? '<span class="part-sum">' + esc(fmtMoney(part)) + '</span>' : '') + HZ + '</button>';
   }).join("");
   updateSaveBtn();
   scheduleFit();
@@ -159,6 +161,7 @@ function resetForm() {
   pickCategory("");
   setLabel("");
   if (state.noCur) setNoCurrency(false);
+  itemsReset(); // позиции чека (items.js)
   state.prefill = null;
   state.wantCurrency = "";
   formChanged();
@@ -197,7 +200,10 @@ function readForm() {
   if (!state.loaded) { toast(t("form.dictLoading"), true); return null; }
   if (!state.categoryId) { toast(t("form.pickCategory"), true); return null; }
   if (state.noCur || !el("currency").value) { toast(t("form.pickCurrency"), true); toggleCurPanel(); return null; }
+  // позиции больше суммы траты — не сохраняем, а показываем, где поправить (экран позиций, items.js)
+  if (itemsOver()) { toast(t("items.overSave"), true, TOAST_LONG_MS); openItems(); return null; }
   var f = { amount: state.sign * Math.abs(amount), currencyId: el("currency").value, categoryId: state.categoryId };
+  itemsIntoForm(f); // позиции, чек, запомненные товары
   // метка (labels.js): у новой — только если есть; при изменении — всегда, пустая убирает прежнюю
   if (state.label || state.editing) f.label = state.label;
   return f;
@@ -306,14 +312,19 @@ function startEdit(i) { startEditOp(state.recent[i], "history"); }
 function startEditOp(r, from) {
   if (!r) return;
   closeKbd();
-  state.savedNew = { amount: el("amount").value, sign: state.sign, categoryId: state.categoryId, currencyId: el("currency").value, label: state.label, prefill: state.prefill, touched: state.touched };
+  state.savedNew = { amount: el("amount").value, sign: state.sign, categoryId: state.categoryId, currencyId: el("currency").value, label: state.label, prefill: state.prefill, touched: state.touched,
+    items: state.items, prodChanges: state.prodChanges };
   // id — по нему сервер найдёт операцию, даже если строки сдвинулись; категория — для строк без id
   // when — дата и время в виде "yyyy-MM-ddTHH:mm" (белградское время, как в таблице); when0 — как было
   var when0 = r.dayKey ? r.dayKey + "T" + (r.time || "00:00") : "";
   state.editing = { row: r.row, expected: { date: r.date, amount: r.amount, currencyId: r.currencyId, categoryId: r.categoryId, id: r.id || "" },
     when0: when0, when: when0, hasTime: !!r.time, op: r, from: from };
   state.prefill = null;
+  state.items = itemsForEdit(r); // позиции операции (items.js); у операций без id их нет
+  state.prodChanges = {};
   fillForm({ amount: r.amount, currencyId: r.currencyId, categoryId: r.categoryId, label: r.label || "" });
+  renderItemsBtn();
+  renderCategories();
   renderEditWhen();
   el("navRow").classList.add("hidden"); // при изменении — только «Сохранить» (и «Удалить»); отмена — системной «назад»
   el("editBar").classList.remove("hidden");
@@ -368,6 +379,7 @@ function showEditLocally(ed, form) {
   if (!old) return null;
   var r = Object.assign({}, old, { amount: form.amount, currencyId: form.currencyId, categoryId: form.categoryId,
     categoryName: categoryName(form.categoryId) || old.categoryName, label: form.label || "", pending: true });
+  if (form.items !== undefined) { r.items = form.items.length ? form.items : undefined; r.receipt = form.receipt || undefined; }
   // сумма в евро: та же валюта — пересчитываем по прежнему курсу, другая — покажет сервер
   r.amountEUR = form.currencyId === old.currencyId && typeof old.amountEUR === "number" && Number(old.amount)
     ? Math.round(old.amountEUR / Number(old.amount) * form.amount * 100) / 100 : "";
@@ -421,6 +433,7 @@ function deleteEdited() {
 
 function cancelEdit() {
   var from = state.editing && state.editing.from, y = state.editing && state.editing.listScroll || 0;
+  if (itv.open) closeItems(); // экран позиций (items.js)
   closeKbd();
   closeLabels();
   state.editing = null;
@@ -432,7 +445,11 @@ function cancelEdit() {
     setSign(s.sign); el("amount").value = s.amount; updateClear(); setCurrency(s.currencyId); pickCategory(s.categoryId); setLabel(s.label || "");
     state.prefill = s.prefill;
     state.touched = s.touched;
+    state.items = s.items || null;
+    state.prodChanges = s.prodChanges || {};
     state.savedNew = null;
+    renderItemsBtn();
+    renderCategories();
   } else resetForm();
   renderOpUi();
   navDropEdit(); // вышли не через «назад» — убираем запись Изменения из истории браузера

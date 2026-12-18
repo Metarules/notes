@@ -49,7 +49,22 @@ var ACTIONS = {
   expPick: function (a) { expPick(a); },
   loadCatOps: function () { loadCatOps(); },
   setLang: function () { setLang(); },
-  setBackground: function () { setBackground(); }
+  setBackground: function () { setBackground(); },
+  // позиции траты (items.js)
+  openItems: function () { openItems(); },
+  itemsScan: function () { itemsScan(); },
+  itemsPaste: function () { itemsPaste(); },
+  itemsRetry: function () { itemsRetry(); },
+  itemsAdd: function () { itemsAdd(); },
+  itemsOpCat: function () { itemsOpCat(); },
+  itemsExpand: function () { itemsExpand(); },
+  itemsMakeOver: function () { itemsMakeOver(); },
+  itemsTakeTotal: function () { itemsTakeTotal(); },
+  itSheetPick: function (a) { itSheetPick(a); },
+  itSheetDone: function () { itSheetDone(); },
+  itSheetDelete: function () { itSheetDelete(); },
+  itDlgYes: function () { itDlgYes(); },
+  itDlgNo: function () { itDlgNo(); }
 };
 
 function runAction(node, attr) {

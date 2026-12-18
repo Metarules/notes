@@ -97,6 +97,7 @@ function applyData(data) {
   state.currencies = data.currencies || [];
   state.merchants = data.merchants || state.merchants || {};
   if (data.labels) state.labels = data.labels; // недавние метки (labels.js)
+  if (data.products) state.products = data.products; // товар → категория (позиции чеков, items.js)
   state.todayKey = data.todayKey || state.todayKey || "";
   if (data.serverVersion) { state.serverVersion = data.serverVersion; renderVersion(); }
   applyLimits(data.limits);
@@ -123,7 +124,7 @@ function load() {
   el("netBadge").disabled = true;
   call("apiGetInitData", [], function (data) {
     el("netBadge").disabled = false;
-    cacheInit({ categories: data.categories, currencies: data.currencies, merchants: data.merchants || {}, labels: data.labels || [], recent: data.recent, todayKey: data.todayKey, limits: data.limits, serverVersion: data.serverVersion });
+    cacheInit({ categories: data.categories, currencies: data.currencies, merchants: data.merchants || {}, labels: data.labels || [], products: data.products || {}, recent: data.recent, todayKey: data.todayKey, limits: data.limits, serverVersion: data.serverVersion });
     applyData(data);
     flushOutbox(); // связь есть — отправляем траты, отложенные без связи
     flushCancels(); // и удаляем на сервере то, что удалили, пока оно отправлялось
