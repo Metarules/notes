@@ -17,7 +17,7 @@ var SCAN_LOOKUP_MS = 8000;    // сколько ждём название маг
 var OCR_NAME_CONF = 75;       // название магазина берём только из строк, распознанных с такой уверенностью (0–100)
 var SCAN_PHOTO_SIDE = 1600;   // фото для распознавания текста: длинная сторона (больше — дольше, точнее не станет)
 // open — экран сканера открыт; cam — на нём своя камера (на компьютере и без getUserMedia — только выбор фото)
-var scan = { open: false, cam: false, stream: null, timer: 0, busy: false, seq: 0, torch: false, since: 0, looking: false };
+var scan = { open: false, cam: false, stream: null, timer: 0, busy: false, seq: 0, torch: false, since: 0 };
 
 function scanSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 function isDesk() { return document.documentElement.classList.contains("desk"); }
