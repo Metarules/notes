@@ -13,6 +13,7 @@ var SCAN_QR_CROP = 0.8;       // доля короткой стороны кад
 var SCAN_QR_CROP_MAX = 1600;  // и не больше стольких точек по стороне (больше — медленнее, не точнее)
 var SCAN_QR_SIZES = [0, 1600, 960]; // размеры для поиска QR на снимке: 0 — как есть (готовое фото, кнопка съёмки)
 var SCAN_QR_HELP_MS = 6000;   // QR не находится столько — подсказка про расстояние и свет
+var SCAN_LOOKUP_MS = 8000;    // сколько ждём название магазина с сайта Налоговой (потом — без него)
 var OCR_NAME_CONF = 75;       // название магазина берём только из строк, распознанных с такой уверенностью (0–100)
 var SCAN_PHOTO_SIDE = 1600;   // фото для распознавания текста: длинная сторона (больше — дольше, точнее не станет)
 // open — экран сканера открыт; cam — на нём своя камера (на компьютере и без getUserMedia — только выбор фото)
@@ -368,13 +369,25 @@ function onQr(url) {
   closeScan();
   r.merchant = "";
   var id = applyScan(r);
-  call("apiScanQr", [sufUrl(url)], function (res) {
+  // пока сервер узнаёт магазин — под суммой «Узнаю магазин…»; «Сохранить» в это время подождёт ответа (form.js)
+  state.prefill.lookup = true;
+  renderOpUi();
+  var finish = function (merchant) {
     var p = state.prefill;
-    if (!p || p.scan !== id || !res || !res.merchant) return; // форму уже сохранили или заменили
-    p.merchant = res.merchant;
-    if (!state.categoryId) { var c = merchantCategory(res.merchant); if (c) pickCategory(c); }
+    if (!p || p.scan !== id || !p.lookup) return; // форму уже сохранили или заменили, или уже не ждём
+    p.lookup = false;
+    clearTimeout(timer);
+    if (merchant) {
+      p.merchant = merchant;
+      if (!state.categoryId) { var c = merchantCategory(merchant); if (c) pickCategory(c); }
+    }
     renderOpUi();
-  }, function () {}); // магазин не узнали (нет связи, сайт Налоговой не ответил) — сумма и дата уже в форме
+    if (p.afterLookup) { var f = p.afterLookup; p.afterLookup = null; f(); }
+  };
+  // не ждём дольше SCAN_LOOKUP_MS: сумма и дата уже в форме, без магазина операция тоже сохранится
+  var timer = setTimeout(function () { finish(""); }, SCAN_LOOKUP_MS);
+  call("apiScanQr", [sufUrl(url)], function (res) { finish(res && res.merchant || ""); },
+    function () { finish(""); }); // магазин не узнали (нет связи, сайт Налоговой не ответил)
 }
 
 // ---------- в форму ----------

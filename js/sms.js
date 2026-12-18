@@ -125,8 +125,11 @@ function showOp(text) {
 function renderOpUi() {
   // магазин в поле суммы: у новой — из SMS; при изменении — из самой операции (если он известен)
   var m = state.editing ? (state.editing.op && state.editing.op.merchant || "") : (state.prefill && state.prefill.merchant || "");
-  el("opSource").textContent = m;
-  el("amountField").classList.toggle("has-src", !!m);
+  // QR чека: магазин ещё узнаётся на сайте Налоговой (scan.js) — так и пишем, чтобы было видно, что надо подождать
+  var look = !m && !state.editing && !!(state.prefill && state.prefill.lookup);
+  el("opSource").textContent = look ? t("scan.lookup") : m;
+  el("opSource").classList.toggle("looking", look);
+  el("amountField").classList.toggle("has-src", !!m || look);
   var skip = el("skipBtn"), drop = state.opMode && dropNow(state.opText);
   skip.classList.toggle("hidden", !state.opMode || !!state.editing);
   skip.classList.toggle("drop", drop); // «Удалить» — красным, как на экране изменения

@@ -213,6 +213,13 @@ function savedText(form) {
 function save() {
   var form = readForm();
   if (!form) return;
+  // QR чека: магазин ещё узнаётся — сохраняем, как только он придёт (или через SCAN_LOOKUP_MS без него).
+  // «Сохранить» пока крутится, повторные нажатия ничего не делают.
+  var pl = !state.editing && state.prefill;
+  if (pl && pl.lookup) {
+    if (!pl.afterLookup) { haptic(1); setSaving(true); pl.afterLookup = function () { setSaving(false); save(); }; }
+    return;
+  }
   haptic(1); // «Сохранить» нажато, данные в порядке
   if (state.editing && navigator.onLine === false) { toast(t("form.noNetEdit"), "net", TOAST_LONG_MS); return; }
   Snd.save(); // касса — только когда запись правда уходит
