@@ -57,6 +57,7 @@ function startOps() {
   clearUrl();
   state.opText = opQueue()[0] || "";
   state.opFailShown = false;
+  state.opLinkDone = ""; // ссылка на чек из очереди откроется заново (items.js)
   renderOpUi();
   applyPrefill();
 }
@@ -75,6 +76,7 @@ function nextOp() {
   if (!q.length) state.opMode = false; // очередь разобрана — дальше обычная пустая форма
   state.opText = state.opMode ? q[0] : "";
   state.opFailShown = false;
+  state.opLinkDone = "";
   renderOpUi();
   if (state.opText) applyPrefill();
 }
@@ -116,6 +118,7 @@ function showOp(text) {
   clearUrl();
   state.opText = text || "";
   state.opFailShown = false;
+  state.opLinkDone = "";
   renderOpUi();
   if (state.opText) applyPrefill();
 }
