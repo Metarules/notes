@@ -6,29 +6,70 @@
 // Валюты в чеке не нашлось и угадать не по чему — поле валюты пустое («Валюта»), «Сохранить» ждёт выбора.
 // Разбор найденного — receipt.js.
 
-var SCAN_QR_EVERY_MS = 250;   // как часто ищем QR в кадре камеры
-var SCAN_QR_SIDE = 960;       // кадр для поиска QR уменьшаем до стольких точек по длинной стороне — быстрее
-                              // (QR оплаты счёта плотнее фискального — меньше нельзя)
-var SCAN_QR_SIZES = [960, 1280, 720]; // размеры для поиска QR на снимке (готовое фото, кнопка съёмки)
+var SCAN_QR_EVERY_MS = 120;   // пауза между попытками найти QR в кадре камеры
+// QR на чеке мелкий и плотный (около 100×100 клеток), поэтому кадр не уменьшаем: берём середину кадра (рамку)
+// в полном разрешении камеры — так на клетку QR приходится больше точек
+var SCAN_QR_CROP = 0.8;       // доля короткой стороны кадра вокруг рамки
+var SCAN_QR_CROP_MAX = 1600;  // и не больше стольких точек по стороне (больше — медленнее, не точнее)
+var SCAN_QR_SIZES = [0, 1600, 960]; // размеры для поиска QR на снимке: 0 — как есть (готовое фото, кнопка съёмки)
+var SCAN_QR_HELP_MS = 6000;   // QR не находится столько — подсказка про расстояние и свет
 var OCR_NAME_CONF = 75;       // название магазина берём только из строк, распознанных с такой уверенностью (0–100)
 var SCAN_PHOTO_SIDE = 1600;   // фото для распознавания текста: длинная сторона (больше — дольше, точнее не станет)
 // open — экран сканера открыт; cam — на нём своя камера (на компьютере и без getUserMedia — только выбор фото)
-var scan = { open: false, cam: false, stream: null, timer: 0, busy: false, seq: 0, jsqr: null, torch: false };
+var scan = { open: false, cam: false, stream: null, timer: 0, busy: false, seq: 0, torch: false, since: 0, looking: false };
 
 function scanSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 function isDesk() { return document.documentElement.classList.contains("desk"); }
 
-// jsQR (130 КБ) подгружаем только при первом открытии сканера
-function loadJsQr(cb) {
-  if (window.jsQR) { cb(); return; }
-  if (scan.jsqr) { scan.jsqr.push(cb); return; }
-  scan.jsqr = [cb];
-  var s = document.createElement("script");
-  s.src = "js/vendor/jsqr.js?v=" + PAGE_VERSION;
-  s.onload = function () { var l = scan.jsqr; scan.jsqr = null; l.forEach(function (f) { f(); }); };
-  // не загрузился — QR не ищем, но текст фото по-прежнему распознаётся (qrIn без jsQR ничего не находит)
-  s.onerror = function () { var l = scan.jsqr; scan.jsqr = null; s.remove(); l.forEach(function (f) { f(); }); };
-  document.head.appendChild(s);
+// ---------- поиск QR ----------
+// ZXing (WebAssembly, ≈1 МБ; js/vendor/zxing) находит мелкий и чуть размытый QR намного лучше jsQR. Загружается
+// при первом открытии сканера; не загрузился — запасной jsQR. qrDecoder() → Promise функции (ImageData → Promise текста).
+var qrdec = { ready: null };
+function loadScriptOnce(src, test) {
+  return new Promise(function (resolve, reject) {
+    if (test()) { resolve(); return; }
+    var s = document.createElement("script");
+    s.src = src;
+    s.onload = function () { test() ? resolve() : reject(new Error(src)); };
+    s.onerror = function () { s.remove(); reject(new Error(src)); };
+    document.head.appendChild(s);
+  });
+}
+function qrDecoder() {
+  if (qrdec.ready) return qrdec.ready;
+  var zx = new URL("js/vendor/zxing/", location.href).href;
+  qrdec.ready = loadScriptOnce(zx + "reader.js?v=" + PAGE_VERSION, function () { return !!window.ZXingWASM; }).then(function () {
+    return window.ZXingWASM.prepareZXingModule({
+      overrides: { locateFile: function (path, prefix) { return /\.wasm$/.test(path) ? zx + path + "?v=" + PAGE_VERSION : prefix + path; } },
+      fireImmediately: true
+    });
+  }).then(function () {
+    return function (img) {
+      return window.ZXingWASM.readBarcodes(img, { formats: ["QRCode"], tryHarder: true, maxNumberOfSymbols: 1 }).then(function (r) {
+        return r && r[0] && r[0].isValid ? r[0].text : "";
+      });
+    };
+  }).catch(function () {
+    return loadScriptOnce("js/vendor/jsqr.js?v=" + PAGE_VERSION, function () { return !!window.jsQR; }).then(function () {
+      return function (img) {
+        var c = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+        return Promise.resolve(c ? c.data : "");
+      };
+    });
+  }).catch(function () {
+    qrdec.ready = null; // ничего не загрузилось — QR не ищем, текст фото по-прежнему распознаётся; в следующий раз попробуем снова
+    return function () { return Promise.resolve(""); };
+  });
+  return qrdec.ready;
+}
+// фискальный чек или QR оплаты счёта, из которого можно заполнить форму; чужие QR (реклама, сайт магазина) — ""
+function qrOf(text) { return text && (isSufUrl(text) || isIpsQr(text)) && qrUsable(text) ? text : ""; }
+// годится ли найденный QR, чтобы заполнить форму (в QR счёта сумма может быть не указана)
+function qrUsable(url) { return isIpsQr(url) ? !!decodeIpsQr(url) : !!decodeSufUrl(url); }
+function qrInCanvas(canvas) {
+  return qrDecoder().then(function (decode) {
+    return decode(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height));
+  }).then(qrOf, function () { return ""; });
 }
 
 // ---------- экран сканера ----------
@@ -40,7 +81,7 @@ function openScan() {
   if (isDesk()) { el("scanFile").click(); return; }
   if (!scanSupported()) { el("scanCam").click(); return; }
   showScan(true);
-  loadJsQr(function () {});
+  qrDecoder(); // ZXing грузится, пока включается камера
   startCamera();
 }
 // cam — с камерой на экране; без неё экран сканера только показывает «Читаю чек…»
@@ -65,7 +106,8 @@ function closeScan() {
 }
 function startCamera() {
   var seq = scan.seq;
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+  // разрешение — как можно выше: мелкому QR чека нужны точки
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false })
     .then(function (stream) {
       if (!scan.open || seq !== scan.seq) { stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
       scan.stream = stream;
@@ -74,7 +116,11 @@ function startCamera() {
       var p = v.play(); if (p && p.catch) p.catch(function () {});
       var track = stream.getVideoTracks()[0], caps = track && track.getCapabilities ? track.getCapabilities() : {};
       el("scanTorch").classList.toggle("hidden", !caps.torch);
-      scan.timer = setInterval(findQrInVideo, SCAN_QR_EVERY_MS);
+      // автофокус — непрерывный, если камера даёт выбрать (иначе iPhone может держать фокус «вдаль»)
+      if (caps.focusMode && caps.focusMode.indexOf("continuous") > -1) track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(function () {});
+      scan.since = Date.now();
+      el("scanHint").textContent = t("scan.hint");
+      lookForQr(seq);
     })
     .catch(function () {
       // камеры нет или её не разрешили (например, во встроенном окне шортката) — снимок системной камерой
@@ -84,7 +130,7 @@ function startCamera() {
     });
 }
 function stopCamera() {
-  clearInterval(scan.timer);
+  clearTimeout(scan.timer);
   scan.timer = 0;
   scan.torch = false;
   if (scan.stream) scan.stream.getTracks().forEach(function (tr) { tr.stop(); });
@@ -107,28 +153,34 @@ function setScanBusy(on) {
   el("scanBusy").classList.toggle("hidden", !on);
   el("scanShot").disabled = !!on;
 }
-// кадр (видео или картинка) → canvas не больше side по длинной стороне
+// кадр (видео или картинка) → canvas не больше side по длинной стороне (side 0 — как есть)
 function toCanvas(src, w, h, side) {
-  var k = Math.min(1, side / Math.max(w, h)), c = document.createElement("canvas");
+  var k = side ? Math.min(1, side / Math.max(w, h)) : 1, c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(w * k));
   c.height = Math.max(1, Math.round(h * k));
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   return c;
 }
-function qrIn(canvas) {
-  if (!window.jsQR) return "";
-  var img = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
-  var code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
-  // фискальный чек или QR оплаты счёта; чужие QR (реклама, сайт магазина) не трогаем
-  return code && (isSufUrl(code.data) || isIpsQr(code.data)) ? code.data : "";
+// середина кадра (там рамка) в полном разрешении — квадрат SCAN_QR_CROP от короткой стороны, не больше SCAN_QR_CROP_MAX
+function centerCrop(v) {
+  var vw = v.videoWidth, vh = v.videoHeight, side = Math.round(Math.min(vw, vh) * SCAN_QR_CROP);
+  var out = Math.min(side, SCAN_QR_CROP_MAX), c = document.createElement("canvas");
+  c.width = c.height = out;
+  // рамка на экране чуть выше середины (top: 44%) — кадр берём оттуда же
+  var sx = Math.round((vw - side) / 2), sy = Math.max(0, Math.min(vh - side, Math.round(vh * 0.44 - side / 2)));
+  c.getContext("2d").drawImage(v, sx, sy, side, side, 0, 0, out, out);
+  return c;
 }
-// годится ли найденный QR, чтобы заполнить форму (в QR счёта сумма может быть не указана)
-function qrUsable(url) { return isIpsQr(url) ? !!decodeIpsQr(url) : !!decodeSufUrl(url); }
-function findQrInVideo() {
-  var v = el("scanVideo");
-  if (scan.busy || !v.videoWidth || v.readyState < 2) return;
-  var url = qrIn(toCanvas(v, v.videoWidth, v.videoHeight, SCAN_QR_SIDE));
-  if (url && qrUsable(url)) onQr(url);
+// ищем QR в кадре камеры: попытка за попыткой, следующая — после окончания предыдущей
+function lookForQr(seq) {
+  if (!scan.open || seq !== scan.seq || !scan.stream) return;
+  var v = el("scanVideo"), next = function () { scan.timer = setTimeout(function () { lookForQr(seq); }, SCAN_QR_EVERY_MS); };
+  if (scan.busy || !v.videoWidth || v.readyState < 2) { next(); return; }
+  if (Date.now() - scan.since > SCAN_QR_HELP_MS) el("scanHint").textContent = t("scan.qrHelp");
+  qrInCanvas(centerCrop(v)).then(function (url) {
+    if (!scan.open || seq !== scan.seq) return;
+    if (url) onQr(url); else next();
+  });
 }
 
 // большая кнопка: есть камера на странице — снимок кадра; нет — системная камера (поле выбора файла с capture)
@@ -159,15 +211,19 @@ function scanFilePicked(input) {
     scanRetry();
   });
 }
-// снимок: сначала QR (точнее и мгновенно), иначе — распознавание текста фото
+// снимок: сначала QR (точнее и мгновенно), иначе — распознавание текста фото.
+// QR ищем в нескольких размерах: плотный QR на большом снимке иногда находится только после уменьшения, и наоборот.
 function processImage(src, w, h) {
-  var done = function () { readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); };
-  loadJsQr(function () {
-    // QR ищем в нескольких размерах: плотный QR на большом снимке jsQR иногда не находит, а на уменьшенном — находит
-    var url = "";
-    SCAN_QR_SIZES.some(function (side) { url = qrIn(toCanvas(src, w, h, side)); return url && qrUsable(url); });
-    if (url && qrUsable(url)) onQr(url); else done(); // QR счёта без суммы — читаем текст фото
-  });
+  var seq = scan.seq, sizes = SCAN_QR_SIZES.slice();
+  setScanBusy(true);
+  (function tryNext() {
+    if (seq !== scan.seq) return;
+    if (!sizes.length) { setScanBusy(false); readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); return; } // QR нет — текст фото
+    qrInCanvas(toCanvas(src, w, h, sizes.shift())).then(function (url) {
+      if (seq !== scan.seq) return;
+      if (url) { setScanBusy(false); onQr(url); } else tryNext();
+    });
+  })();
 }
 function readPhoto(canvas) {
   var seq = scan.seq;
