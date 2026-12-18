@@ -417,7 +417,8 @@ function sufNewOp(url, r) {
 var scanSeqForm = 0;
 // r: { amount, currencyId, merchant, at } → форма; возвращает номер скана (ответ сервера с магазином сверяет его)
 function applyScan(r) {
-  if (state.opMode) stopOps(); // разбор очереди уступает место чеку; сообщения остаются в очереди
+  // разбор очереди уступает место чеку (сообщения остаются в очереди) — кроме случая, когда сама операция очереди — ссылка на чек
+  if (state.opMode && !isReceiptOp(state.opText)) stopOps();
   var label = state.label;
   resetForm();
   setLabel(label); // метку, выбранную до скана, оставляем

@@ -545,9 +545,27 @@ function matchUse() {
   if (!s || s.mode !== "match") return;
   var op = s.list[s.sel];
   closeItemSheet();
+  // чек пришёл из очереди (ссылка) — он разобран: убираем его из очереди, разбор очереди заканчиваем
+  if (state.opMode && isReceiptOp(state.opText)) { var q = opQueue(); if (q[0] === state.opText) { q.shift(); opQueue(q); } state.opMode = false; state.opText = ""; }
   resetForm();
   startEditOp(op, "history");
   openItems();
   itemsLoadReceipt(sufUrl(s.url));
 }
 function matchNew() { var s = itv.sheet; if (!s || s.mode !== "match") return; closeItemSheet(); sufNewOp(s.url, s.r); }
+
+// ---------- ссылка на чек в очереди операций ----------
+// Скопировали ссылку на чек и открыли шорткат — она приходит в очередь, как текст СМС (src=clip, app.js).
+// Из буфера берём только похожее на чек: адрес Налоговой или ссылку на электронный чек магазина, иначе любая
+// скопированная ссылка попадала бы в очередь.
+function isReceiptOp(s) {
+  s = String(s || "").trim();
+  if (!s || /\s/.test(s)) return false;
+  if (isSufUrl(s)) return !!decodeSufUrl(s);
+  return !!receiptLinkOf(s) && /e-?receipt|ra[cč]un|fiskal|receipt/i.test(s);
+}
+function openReceiptOp(s) {
+  s = String(s).trim();
+  if (isSufUrl(s)) onQr(sufUrl(s));
+  else resolveReceiptLink(s, onQr);
+}
