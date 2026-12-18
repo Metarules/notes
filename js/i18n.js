@@ -56,6 +56,7 @@ var I18N = {
   "items.matchDup": { ru: "Этот чек уже добавлен", en: "This receipt is already added", de: "Dieser Beleg ist schon erfasst", sr: "Ovaj račun je već dodat", es: "Este ticket ya está añadido" },
   "items.matchHasThis": { ru: "чек уже добавлен", en: "receipt already added", de: "Beleg schon erfasst", sr: "račun već dodat", es: "ticket ya añadido" },
   "items.matchOpen": { ru: "Открыть операцию", en: "Open the transaction", de: "Buchung öffnen", sr: "Otvori transakciju", es: "Abrir el movimiento" },
+  "cat.ofWhole": { ru: "из {sum}", en: "of {sum}", de: "von {sum}", sr: "od {sum}", es: "de {sum}" },
   "items.pasteNone": { ru: "Скопируйте ссылку на чек и нажмите ещё раз", en: "Copy the receipt link and tap again", de: "Kopieren Sie den Beleg-Link und tippen Sie erneut", sr: "Kopirajte link računa i dodirnite ponovo", es: "Copia el enlace del ticket y toca de nuevo" },
   "items.linkOpening": { ru: "Открываю чек…", en: "Opening the receipt…", de: "Beleg wird geöffnet…", sr: "Otvaram račun…", es: "Abriendo el ticket…" },
   "items.linkFail": { ru: "В документе по ссылке не нашёлся чек Налоговой", en: "No fiscal receipt found at that link", de: "Unter dem Link wurde kein Fiskalbeleg gefunden", sr: "Na tom linku nije pronađen fiskalni račun", es: "No se encontró un ticket fiscal en ese enlace" },
