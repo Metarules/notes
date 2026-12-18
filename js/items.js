@@ -100,7 +100,7 @@ function itemsIntoForm(f) {
 }
 // позиции больше траты — «Сохранить» не сохраняет, а открывает экран позиций
 function itemsOver() { return itemsList().length && itemsSum() > amountValue() + ITEMS_EPS ? Math.round((itemsSum() - amountValue()) * 100) / 100 : 0; }
-function itemsReset() { state.items = null; state.prodChanges = {}; itv.expand = false; renderItemsBtn(); }
+function itemsReset() { state.items = null; state.prodChanges = {}; itv.expand = false; renderItemsBtn(); renderCategories(); } // и пунктирные плитки категорий
 
 // категории, куда ушли позиции (не выбранная): пунктирная плитка с суммой (form.js, renderCategories)
 function itemsCatSums() {
