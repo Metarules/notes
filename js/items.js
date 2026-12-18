@@ -274,6 +274,7 @@ function openItemSheet(mode, i) {
   var it = state.items, x = mode === "edit" || mode === "cat" ? it.list[i] : null;
   itv.sheet = { mode: mode, i: i, c: mode === "op" ? state.categoryId : x ? (x.c || "") : "" };
   renderItemSheet();
+  el("itPanel").scrollTop = 0; // шторка одна на все случаи — не открываться прокрученной с прошлого раза
   el("itSheet").classList.remove("hidden");
   el("itSheet").setAttribute("aria-hidden", "false");
   if (mode === "add") setTimeout(function () { var n = el("itName"); if (n) n.focus(); }, 50);
@@ -295,7 +296,8 @@ function renderItemSheet() {
   // «Как у траты» — у позиции (у траты своей «как у траты» нет)
   if (s.mode !== "op" && state.categoryId) html += '<button class="it-asop' + (!s.c ? " on" : "") + '" data-act="itSheetPick" data-arg="">' +
     '<span class="emo">' + esc(catEmoji(state.categoryId)) + '</span>' + esc(t("items.asOp", { cat: splitName(categoryName(state.categoryId)).label })) + '</button>';
-  html += '<div class="grid it-grid">' + state.categories.map(function (c, k) {
+  // компактная сетка (значок слева от названия): с полями и кнопками шторка помещается на экран без прокрутки
+  html += '<div class="grid compact it-grid">' + state.categories.map(function (c, k) {
     var n = splitName(categoryLabel(c)), on = s.c !== "" && sameId(c.categoryId, s.c);
     return '<button class="chip' + (on ? " on" : "") + '" data-act="itSheetPick" data-arg="' + k + '">' + (n.emo ? '<span class="emo">' + esc(n.emo) + '</span>' : '') +
       '<span class="name">' + esc(n.label) + '</span></button>';
@@ -521,6 +523,7 @@ function openMatchSheet(url, r, list) {
   r.url = url;
   itv.sheet = { mode: "match", url: url, r: r, list: list, sel: 0 };
   renderMatchSheet();
+  el("itPanel").scrollTop = 0;
   el("itSheet").classList.remove("hidden");
   el("itSheet").setAttribute("aria-hidden", "false");
 }
