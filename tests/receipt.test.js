@@ -53,4 +53,12 @@ var J2 = ["Назив   Цена         Кол.         Укупно", "1071001
   "Hleb/KOM (Е)", "        99,99          1           99,99", "1071001 Satenska jastučnica E/KOM (Ђ)", "       750,00          2        1.500,00", "----------------------------------------"].join("\n");
 var pj2 = ctx.parseJournal(J2);
 check("одинаковые позиции — одной строкой", { n: pj2.items.length, a: JSON.stringify(pj2.items[0]), b: pj2.items[1].n }, { n: 2, a: JSON.stringify({ n: "Satenska jastučnica E", q: 4, u: "", s: 3000 }), b: "Hleb" });
+
+// скриншот заказа из приложения доставки (VetAnima): позиции, дата с пробелами, «< » перед названием
+(function () {
+  var txt = fs.readFileSync(__dirname + "/vet.txt", "utf8"), it = ctx.parseReceiptItems(txt), r = ctx.parseReceiptText(txt);
+  check("скриншот: позиции", { n: it.length, s: it.map(function (x) { return x.s; }).join(","), q: it[2].q, hill: it[1].n },
+    { n: 3, s: "2890,4920,891", q: 1, hill: "Hill's Prescription Diet d Food Sensitivities Cat 1.5kg" });
+  check("скриншот: магазин и дата", { m: r.merchant, at: r.at.slice(0, 10), a: r.amount }, { m: "VetAnima Pet Shop", at: "2026-12-18", a: -8850.4 });
+})();
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");

@@ -511,9 +511,10 @@ function itemsGotJournal(journal, ok) {
 var MATCH_DAYS = 3, MATCH_MAX = 3;
 function receiptMatches(r) {
   var at = new Date(r.at).getTime(), amt = Math.abs(Number(r.amount));
-  if (!isFinite(at) || !(amt > 0) || state.editing) return [];
+  if (!isFinite(at)) at = Date.now(); // дату на фото не нашли — чек, скорее всего, свежий
+  if (!(amt > 0) || state.editing) return [];
   return (state.recent || []).filter(function (x) {
-    return x.id && !x.pending && x.currencyId === r.currencyId &&
+    return x.id && !x.pending && (!r.currencyId || x.currencyId === r.currencyId) && // валюту на фото могли не найти
       Math.abs(Math.abs(Number(x.amount)) - amt) < ITEMS_EPS && (Number(x.amount) < 0) === (Number(r.amount) < 0) &&
       typeof x.sortKey === "number" && Math.abs(x.sortKey - at) <= MATCH_DAYS * 86400000;
   }).sort(function (a, b) { // сначала — с этим же чеком (его уже добавляли), потом ближайшие по дате
@@ -526,7 +527,7 @@ function sameReceipt(a, b) { var k = receiptKey(a); return k && k === receiptKey
 // afterForm — форма уже заполнена из чека (операцию нашёл сервер позже): «Нет» просто закрывает шторку
 function openMatchSheet(url, r, list, afterForm) {
   closeKbd();
-  r.url = sufUrl(url);
+  r.url = url ? sufUrl(url) : "";
   itv.sheet = { mode: "match", url: url, r: r, list: list, sel: 0, afterForm: !!afterForm };
   renderMatchSheet();
   el("itPanel").scrollTop = 0;
@@ -534,11 +535,11 @@ function openMatchSheet(url, r, list, afterForm) {
   el("itSheet").setAttribute("aria-hidden", "false");
 }
 function renderMatchSheet() {
-  var s = itv.sheet, d = new Date(s.r.at), many = s.list.length > 1, dup = sameReceipt(s.list[s.sel].receipt, s.url);
-  var when = fmtDayMonth(d) + ", " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  var s = itv.sheet, d = new Date(s.r.at), many = s.list.length > 1, dup = !!s.url && sameReceipt(s.list[s.sel].receipt, s.url);
+  var when = isFinite(d) ? fmtDayMonth(d) + ", " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) : t("hist.today");
   var html = '<div class="lbl-grab" aria-hidden="true"></div>' +
     '<div class="it-shead"><div class="ttl it-mttl">' + RECEIPT_SVG + esc(t(dup ? "items.matchDup" : many ? "items.matchMany" : "items.matchOne")) + '</div>' +
-    '<div class="sub">' + esc(t("items.matchSub", { when: when, sum: fmtMoney(Math.abs(s.r.amount)) + " " + s.r.currencyId })) + '</div></div>';
+    '<div class="sub">' + esc(t("items.matchSub", { when: when, sum: (fmtMoney(Math.abs(s.r.amount)) + " " + (s.r.currencyId || "")).trim() })) + '</div></div>';
   html += s.list.map(function (x, i) {
     var on = i === s.sel, n = Number(x.amount);
     var day = x.dayKey === state.todayKey ? t("hist.today") : fmtDayMonth(fromKey(x.dayKey) || new Date(x.sortKey));
@@ -573,9 +574,14 @@ function matchUse() {
   resetForm();
   startEditOp(op, "add"); // сохранили или ушли назад — снова на форму, откуда сканировали
   openItems();
-  if (!sameReceipt(op.receipt, s.url)) itemsLoadReceipt(sufUrl(s.url)); // этот же чек — позиции уже есть, просто открываем
+  if (s.url) { if (!sameReceipt(op.receipt, s.url)) itemsLoadReceipt(sufUrl(s.url)); return; } // этот же чек — позиции уже есть, просто открываем
+  // фото или скриншот без QR: позиции — из его текста; у операции уже были свои — сначала спросим, заменить ли
+  var got = (s.r.items || []).map(function (x) { return { n: x.n, q: x.q, u: x.u, s: x.s, c: productCategory(x.n) }; });
+  if (!got.length) return;
+  var it = state.items, apply = function () { it.list = got; it.total = Math.abs(Number(s.r.amount)) || 0; it.fromReceipt = true; it.deleted = false; it.status = ""; itemsChanged(); renderItemsBtn(); };
+  if (it.list.length) itemsConfirm(it.list.length, got.length, "", apply, function () {}); else apply();
 }
-function matchNew() { var s = itv.sheet; if (!s || s.mode !== "match") return; closeItemSheet(); if (!s.afterForm) sufNewOp(s.url, s.r); }
+function matchNew() { var s = itv.sheet; if (!s || s.mode !== "match") return; closeItemSheet(); if (!s.afterForm) { if (s.url) sufNewOp(s.url, s.r); else photoNewOp(s.r); } }
 
 // ---------- ссылка на чек в очереди операций ----------
 // Скопировали ссылку на чек и открыли шорткат — она приходит в очередь, как текст СМС (src=clip, app.js).

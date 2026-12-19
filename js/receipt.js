@@ -163,12 +163,14 @@ function receiptMerchant(text, lines) {
   });
   return cutName(name);
 }
-function cutName(s) { return String(s || "").replace(/[*=_|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MERCHANT_MAX); }
+// и без значков по краям: «< VetAnima Pet Shop» — стрелка «назад» со скриншота приложения
+function cutName(s) { return String(s || "").replace(/[*=_|]+/g, " ").replace(/\s+/g, " ").trim().replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu, "").slice(0, MERCHANT_MAX); }
 // дата и время покупки из текста: «15.12.2026 12:41», «15.12.26.», «2026-12-15 12:41:07»; только если не в будущем
 // и не старше RCPT_MAX_AGE_MS
 function receiptDate(text) {
   var t = String(text), d = null, m;
-  if ((m = t.match(/\b(\d{1,2})[.\/](\d{1,2})[.\/](\d{4}|\d{2})\b/))) d = { y: Number(m[3].length === 2 ? "20" + m[3] : m[3]), mo: Number(m[2]), d: Number(m[1]), at: m.index + m[0].length };
+  // и с пробелами после точек — так пишут приложения доставки: «18. 12. 2026. 10:55»
+  if ((m = t.match(/\b(\d{1,2})[.\/] ?(\d{1,2})[.\/] ?(\d{4}|\d{2})\b/))) d = { y: Number(m[3].length === 2 ? "20" + m[3] : m[3]), mo: Number(m[2]), d: Number(m[1]), at: m.index + m[0].length };
   else if ((m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) d = { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]), at: m.index + m[0].length };
   if (!d || d.mo < 1 || d.mo > 12 || d.d < 1 || d.d > 31) return "";
   var tm = t.slice(d.at, d.at + 40).match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/) || t.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);
@@ -244,4 +246,42 @@ function mergeItems(items) {
     y.s = Math.round((y.s + x.s) * 100) / 100;
   });
   return out;
+}
+
+// ---------- позиции из текста фото (скриншот заказа, чек без QR) ----------
+// Строка позиции кончается тремя числами «цена ×кол-во сумма» (×, x, х или без знака): «Hepatiale Forte 2 890,00 x1 2890,00».
+// Строки без чисел после неё — продолжение названия (у приложений доставки названия длинные). Распознавание
+// иногда путает «×1» с «4» — тогда верим цене и сумме: равны — значит, одна штука.
+// Доставка, сборы, итог — не позиции: что не разобрано, станет «Остальным» (items.js). → [{ n, q, u, s }]
+var R_ITEM_STOP = /^(ukupno|ukupan|total|итого|укупно|dostava|delivery|доставка|administrativ|naknada|popust|napojnica|tip|pdv|porez|podaci|plaćanj|placanj|masterc|visa|kartic)/i;
+var ITEM_MONEY = "\\d{1,3}(?:[ .]\\d{3})*,\\d{2}|\\d+[.,]\\d{2}";
+var R_ITEM_LINE = new RegExp("^(.*?\\p{L}.*?)\\s+(" + ITEM_MONEY + ")\\s+[x×х*]?\\s?(\\d+(?:[.,]\\d+)?)\\s+(" + ITEM_MONEY + ")\\s*$", "u");
+function itemMoney(s) { s = String(s).replace(/\s/g, ""); return /,\d{2}$/.test(s) ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(s.replace(/,/g, "")); }
+function itemClean(s) {
+  var w = String(s).replace(/[^\p{L}\p{N}\s.,'%\/()&+-]/gu, " ").split(/\s+/).filter(Boolean);
+  while (w.length && !/\p{L}{2,}|\d+(?:[.,]\d+)?\p{L}+/u.test(w[w.length - 1])) w.pop(); // хвост распознавания: «0 M –», «7 & +»
+  return w.join(" ").replace(/\s+([.,])/g, "$1").trim();
+}
+function parseReceiptItems(text) {
+  var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); });
+  var items = [], cur = null, extra = 0;
+  lines.forEach(function (l) {
+    if (!l) { cur = null; return; }
+    if (R_ITEM_STOP.test(l)) { cur = null; return; }
+    var m = R_ITEM_LINE.exec(l);
+    if (m) {
+      var price = itemMoney(m[2]), q = Number(m[3].replace(",", ".")), sum = itemMoney(m[4]);
+      if (!(sum > 0)) { cur = null; return; }
+      if (!(q > 0) || Math.abs(price * q - sum) > 0.02) q = Math.abs(price - sum) < 0.02 ? 1 : Math.round(sum / price * 1000) / 1000 || 1;
+      cur = { n: itemClean(m[1]), q: q, u: "", s: Math.round(sum * 100) / 100 };
+      extra = 0;
+      if (cur.n) items.push(cur); else cur = null;
+      return;
+    }
+    // продолжение названия: без сумм, не больше 4 строк
+    if (cur && extra < 4 && !/\d+,\d{2}\b/.test(l)) { var add = itemClean(l); if (add) { cur.n = (cur.n + " " + add).slice(0, 120); extra++; } return; }
+    cur = null;
+  });
+  items.forEach(function (x) { x.n = x.n.replace(/[\s,.;:–—-]+$/, ""); });
+  return mergeItems(items);
 }
