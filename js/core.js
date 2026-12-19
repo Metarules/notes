@@ -6,7 +6,7 @@
 // Номер релиза страницы = число коммитов index.html на GitHub, включая тот, где он записан
 // (git rev-list --count HEAD -- index.html): +1 при каждом изменении страницы. Виден внизу формы
 // рядом с номером сервера — так понятно, что телефон открыл свежую страницу, а не старую из кэша.
-var PAGE_VERSION = 189;
+var PAGE_VERSION = 190;
 
 var state = { categories: [], currencies: [], merchants: {}, recent: [], prefill: null, editing: null, savedNew: null, sign: -1, categoryId: "", todayKey: "", label: "", labels: [],
   loaded: false, loadError: "", offline: false, touched: false, opText: "", opFailShown: false, opMode: false, noCur: false,
@@ -131,4 +131,4 @@ function amountValue() {
   return isFinite(n) && n !== 0 ? Math.abs(n) : 0;
 }
 function formReady() { return state.loaded && (!!state.categoryId || itemsCoverAll()) && amountValue() > 0 && !state.noCur; } // категория не нужна, если её дали всем позициям (items.js)
-function updateSaveBtn() { el("saveBtn").disabled = saving || !formReady(); }
+function updateSaveBtn() { el("saveBtn").disabled = saving || !formReady(); if (typeof syncRestSum === "function") syncRestSum(); }

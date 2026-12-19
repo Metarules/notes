@@ -28,15 +28,28 @@ function splitName(name) {
 function renderCategories() {
   if (!state.loaded) { el("catGrid").innerHTML = pendingBlock("pending"); updateSaveBtn(); return; }
   // пунктирные — категории, куда ушли позиции чека (items.js), с суммой на них
-  var parts = itemsCatSums();
+  // у выбранной — остаток суммы операции (syncRestSum): иначе неясно, сколько пришлось на неё
+  var parts = itemsCatSums(), split = Object.keys(parts).length > 0;
   el("catGrid").innerHTML = state.categories.map(function (c, i) {
     var n = splitName(categoryLabel(c)), part = parts[c.categoryId];
     return '<button class="chip' + (sameId(c.categoryId, state.categoryId) ? " on" : part ? " part" : "") + '" data-act="userPickCategory" data-arg="' + i + '">' +
       (n.emo ? '<span class="emo">' + esc(n.emo) + '</span>' : '') +
-      '<span class="name">' + esc(n.label) + '</span>' + (part && !sameId(c.categoryId, state.categoryId) ? '<span class="part-sum">' + esc(fmtMoney(part)) + '</span>' : '') + HZ + '</button>';
+      '<span class="name">' + esc(n.label) + '</span>' + (sameId(c.categoryId, state.categoryId) ? (split ? '<span class="part-sum rest-sum"></span>' : '') :
+      part ? '<span class="part-sum">' + esc(fmtMoney(part)) + '</span>' : '') + HZ + '</button>';
   }).join("");
+  syncRestSum();
   updateSaveBtn();
   scheduleFit();
+}
+// сумма на выбранной категории при разбивке по позициям: сумма операции минус ушедшее в другие категории.
+// Сумму набирают и после — обновляется вместе с кнопкой «Сохранить» (core.js, updateSaveBtn)
+function syncRestSum() {
+  var s = document.querySelector("#catGrid .rest-sum");
+  if (!s) return;
+  var parts = itemsCatSums(), rest = amountValue();
+  Object.keys(parts).forEach(function (k) { rest -= parts[k]; });
+  rest = Math.round(rest * 100) / 100;
+  s.textContent = rest > 0 ? fmtMoney(rest) : "";
 }
 function pickCategory(id) { state.categoryId = id != null && typeof id === "object" ? "" : id; renderCategories(); } // id — строка или число
 function userPickCategory(i) { var c = state.categories[i]; if (!c) return; haptic(1); closeKbd(); pickCategory(c.categoryId); formChanged(true); }
