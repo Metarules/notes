@@ -274,6 +274,7 @@ function itemsDelete(i) {
 function openItemSheet(mode, i) {
   var it = state.items, x = mode === "edit" || mode === "cat" ? it.list[i] : null;
   itv.sheet = { mode: mode, i: i, c: mode === "op" ? state.categoryId : x ? (x.c || "") : "" };
+  el("itPanel").innerHTML = ""; // набранное переносим только между перерисовками одной шторки, не из прошлой позиции
   renderItemSheet();
   el("itPanel").scrollTop = 0; // шторка одна на все случаи — не открываться прокрученной с прошлого раза
   el("itSheet").classList.remove("hidden");
