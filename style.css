@@ -581,6 +581,9 @@ button.it-chip { font-family:inherit; }
 .it-shead { margin-bottom:12px; }
 .it-shead .ttl { font-size:17px; font-weight:600; }
 .it-shead .sub { font-size:13px; color:var(--muted); margin-top:2px; }
+.it-frow { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+.it-frow .it-flabel { flex:none; }
+.it-google { display:inline-flex; align-items:center; gap:5px; margin:10px 2px 4px; padding:0; border:0; background:none; color:var(--accent); font:inherit; font-size:13px; white-space:nowrap; cursor:pointer; }
 .it-flabel { display:block; font-size:13px; color:var(--muted); margin:10px 2px 4px; }
 .it-field { display:block; width:100%; height:46px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--field); color:var(--text); font-size:17px; outline:none; }
 .it-field:focus { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
