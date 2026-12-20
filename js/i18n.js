@@ -74,6 +74,7 @@ var I18N = {
   "items.takeTotal": { ru: "Взять сумму чека {sum}", en: "Use receipt total {sum}", de: "Belegsumme {sum} nehmen", sr: "Uzmi iznos računa {sum}", es: "Usar total del ticket {sum}" },
   "items.asOp": { ru: "Как у операции · {cat}", en: "Same as transaction · {cat}", de: "Wie die Buchung · {cat}", sr: "Kao transakcija · {cat}", es: "Como el movimiento · {cat}" },
   "items.google": { ru: "Найти в Google", en: "Search Google", de: "Bei Google suchen", sr: "Traži na Google-u", es: "Buscar en Google" },
+  "items.openReceipt": { ru: "Открыть чек", en: "Open receipt", de: "Beleg öffnen", sr: "Otvori račun", es: "Abrir recibo" },
   "items.item": { ru: "Позиция", en: "Item", de: "Position", sr: "Stavka", es: "Artículo" },
   "items.newItem": { ru: "Новая позиция", en: "New item", de: "Neue Position", sr: "Nova stavka", es: "Nuevo artículo" },
   "items.name": { ru: "Название", en: "Name", de: "Name", sr: "Naziv", es: "Nombre" },

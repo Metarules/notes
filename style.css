@@ -526,6 +526,8 @@ html:not(.desk) .amount-field .scan-desk { display:none; }
 /* экран позиций */
 .it-head { position:relative; text-align:center; margin:4px 0 12px; padding:0 52px; min-height:44px; }
 .it-head .ttl { font-size:17px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.it-rlink { display:inline-flex; align-items:center; gap:5px; margin-top:6px; font-size:13px; color:var(--accent); text-decoration:none; }
+.it-rlink svg { width:15px; height:15px; }
 .it-head .sub { font-size:13px; color:var(--muted); margin-top:2px; }
 .it-cam { position:absolute; right:0; top:0; width:44px; height:44px; border:0; border-radius:12px; background:var(--card); color:var(--accent); display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px var(--shadow); }
 .it-cam svg { width:20px; height:20px; }

@@ -169,7 +169,10 @@ function renderItems() {
   var it = state.items, list = it.list, cur = el("currency").value || "", amount = amountValue();
   var h = itemsHeader(), html = "";
   var canScan = it.status !== "loading";
+  // чек налоговой открывается на suf.purs.gov.rs ещё 10 лет — ссылка, только если адрес правда оттуда
+  var rcpt = /^https:\/\/suf\.purs\.gov\.rs\//i.test(sufUrl(it.receipt)) ? sufUrl(it.receipt) : "";
   html += '<div class="it-head"><div class="ttl">' + esc(h.title) + '</div><div class="sub">' + esc(h.sub) + '</div>' +
+    (rcpt ? '<a class="it-rlink" href="' + esc(rcpt) + '" target="_blank" rel="noopener noreferrer">' + RECEIPT_SVG + esc(t("items.openReceipt")) + '</a>' : '') +
     (list.length && canScan ? '<button class="it-cam" data-act="itemsScan" aria-label="' + esc(t("items.scanQr")) + '">' + CAM_SVG + '</button>' : '') + '</div>';
   var sum = itemsSum(), over = list.length && sum > amount + ITEMS_EPS;
   if (!list.length) {
