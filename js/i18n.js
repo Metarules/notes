@@ -73,7 +73,7 @@ var I18N = {
   "items.opHas": { ru: "У операции {sum}", en: "Transaction: {sum}", de: "Buchung: {sum}", sr: "Transakcija: {sum}", es: "Movimiento: {sum}" },
   "items.takeTotal": { ru: "Взять сумму чека {sum}", en: "Use receipt total {sum}", de: "Belegsumme {sum} nehmen", sr: "Uzmi iznos računa {sum}", es: "Usar total del ticket {sum}" },
   "items.asOp": { ru: "Как у операции · {cat}", en: "Same as transaction · {cat}", de: "Wie die Buchung · {cat}", sr: "Kao transakcija · {cat}", es: "Como el movimiento · {cat}" },
-  "items.google": { ru: "Что это? Посмотреть в Google", en: "What is it? Look up on Google", de: "Was ist das? Bei Google ansehen", sr: "Šta je ovo? Pogledaj na Google-u", es: "¿Qué es? Ver en Google" },
+  "items.google": { ru: "Найти в Google", en: "Search Google", de: "Bei Google suchen", sr: "Traži na Google-u", es: "Buscar en Google" },
   "items.item": { ru: "Позиция", en: "Item", de: "Position", sr: "Stavka", es: "Artículo" },
   "items.newItem": { ru: "Новая позиция", en: "New item", de: "Neue Position", sr: "Nova stavka", es: "Nuevo artículo" },
   "items.name": { ru: "Название", en: "Name", de: "Name", sr: "Naziv", es: "Nombre" },
