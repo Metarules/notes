@@ -288,7 +288,10 @@ function renderItemSheet() {
       (x ? '<div class="sub">' + esc(fmtMoney(x.s) + (cur ? " " + cur : "")) + '</div>' : '') + '</div>';
   } else {
     html += '<div class="it-shead"><div class="ttl">' + esc(t(s.mode === "add" ? "items.newItem" : "items.item")) + '</div></div>' +
-      '<label class="it-flabel" for="itName">' + esc(t("items.name")) + '</label>' +
+      // непонятное название из чека («KAF.BEZ.200G») — посмотреть картинки в Google; название уходит туда только по нажатию
+      (s.mode === "edit" ? '<div class="it-frow"><label class="it-flabel" for="itName">' + esc(t("items.name")) + '</label>' +
+        '<button class="it-google" data-act="itGoogle">' + SEARCH_SVG + esc(t("items.google")) + '</button></div>' :
+        '<label class="it-flabel" for="itName">' + esc(t("items.name")) + '</label>') +
       '<input id="itName" class="it-field" type="text" maxlength="120" autocomplete="off" enterkeyhint="next" value="' + esc(x ? x.n : "") + '">' +
       '<label class="it-flabel" for="itSum">' + esc(t("items.sum", { cur: cur })) + '</label>' +
       '<input id="itSum" class="it-field" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="' + esc(x ? fmtMoney(x.s) : "") + '">' +
@@ -367,6 +370,14 @@ function itSheetDone() {
   haptic(1);
   closeItemSheet();
   itemsChanged();
+}
+var SEARCH_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>';
+// поиск картинок Google по названию (как оно сейчас набрано в поле) — в новой вкладке; открываем в обработчике
+// нажатия, иначе iOS не даст открыть окно
+function itGoogle() {
+  var n = el("itName"), q = n ? n.value.trim() : "";
+  if (!q) return;
+  window.open("https://www.google.com/search?udm=2&q=" + encodeURIComponent(q), "_blank", "noopener");
 }
 function itSheetDelete() { var s = itv.sheet; if (!s) return; closeItemSheet(); itemsDelete(s.i); }
 function itemsAdd() { openItemSheet("add"); }
