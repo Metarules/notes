@@ -79,7 +79,10 @@ var RCPT_SIGNS = [
 ];
 var RCPT_EXPLICIT_W = 3;
 // Магазин: строки шапки чека, которые точно не название (ИНН, касса, адрес, телефон, сайт…)
-var R_NOT_NAME = /(\bpib\b|\bпиб\b|\bpfr\b|\bпфр\b|\besir\b|\bесир\b|kasir|касир|кассир|ra[cč]un|рачун|fiskal|фискал|\btel\b|\bтел\b|phone|www\.|https?:|@|\bul\.|ulica|улица|bulevar|булевар|\bstr\.|stra(ß|ss)e|\bvia\b|\brue\b|avenue|\bинн\b|\bкпп\b|кассовый|чек\b|receipt|beleg|rechnung|quittung|\bvat\b|\bmwst\b|\bdatum\b|\bdate\b|\bвреме\b|\bvreme\b|\btime\b)/i;
+var R_NOT_NAME = /(\bpib\b|\bпиб\b|\bpfr\b|\bпфр\b|\besir\b|\bесир\b|kasir|касир|кассир|ra[cč]un|рачун|fiskal|фискал|\btel\b|\bтел\b|phone|www\.|https?:|@|\bul\.|ulica|улица|bulevar|булевар|\bstr\.|stra(ß|ss)e|\bvia\b|\brue\b|avenue|\bинн\b|\bкпп\b|кассовый|чек\b|receipt|beleg|rechnung|quittung|\bvat\b|\bmwst\b|\bdatum\b|\bdate\b|\bвреме\b|\bvreme\b|\btime\b|\bbill\b|invoice|predra[cč]un|предрачун|\bsto\b|\btable\b|\broom\b|waiter|konobar|конобар|\border\b|porud[zž]bin|поруџбин|\btax\b)/i;
+// шапка ресторанного счёта: «June Cafe ----- My Restaurant LLC» — вывеска и юрлицо через разделитель
+var R_NAME_SPLIT = /\s*(?:["“”«»|]|[-–—+~=_*]{2,})\s*/;
+var R_LEGAL = /\b(llc|ltd|inc|gmbh|d\.?o\.?o\.?|a\.?d\.?|doo|ооо|д\.?о\.?о\.?)\b|^pr\b|\bpr$/i;
 var RCPT_HEAD_LINES = 8; // название ищем только в шапке чека
 var RCPT_MAX_AGE_MS = 60 * 86400000; // дата старше — скорее ошибка распознавания (сервер тоже не берёт старше 60 дней)
 
@@ -155,13 +158,28 @@ function receiptMerchant(text, lines) {
   head.some(function (l) { var m = l.match(/^\d{5,}\s*-\s*(.+)$/); if (m && merchantLike(m[1])) { loc = m[1]; return true; } return false; });
   if (loc) return cutName(loc);
   var name = "";
-  head.some(function (l) {
-    if (R_NOT_NAME.test(l) || R_TOTAL.test(l) || /\d{3,}/.test(l)) return false;
-    if (!merchantLike(l)) return false;
-    name = l;
-    return true;
-  });
+  head.some(function (l) { name = nameFromLine(l); return !!name; });
   return cutName(name);
+}
+// название из строки шапки: части через разделитель — вывеска раньше юрлица; без мусора распознавания по краям («o June Cafe»)
+function nameFromLine(l) {
+  if (R_NOT_NAME.test(l) || R_TOTAL.test(l) || /\d{3,}|\d[.,]\d{2}\b/.test(l)) return ""; // и не строка позиции с ценой
+  var parts = l.split(R_NAME_SPLIT).map(function (p) {
+    return p.replace(/^(?:\S{1,2}\s+)+(?=\S{3})/u, "").replace(/(?:\s+\S{1,2})+$/u, "").trim(); // одиночные буквы по краям — шум
+  }).filter(function (p) { return /\p{L}{3,}/u.test(p) && merchantLike(p) && !R_NOT_NAME.test(p); });
+  if (!parts.length) return "";
+  var brand = parts.filter(function (p) { return !R_LEGAL.test(p); });
+  return (brand[0] || parts[0]);
+}
+// уверенных строк с названием нет — берём шапку из всего текста, но только чистую строку: слова из букв одного алфавита
+function headName(lines) {
+  var name = "";
+  lines.slice(0, RCPT_HEAD_LINES * 2).some(function (l) { var n = nameFromLine(l); if (n && cleanName(n)) name = n; return !!name; });
+  return cutName(name);
+}
+function cleanName(s) {
+  var w = String(s || "").split(/\s+/);
+  return w.length <= 5 && w.every(function (x) { return /^(?:[A-Za-zČčĆćŠšŽžĐđ'&.]{2,}|[А-Яа-яЁёЂђЈјЉљЊњЋћЏџ'&.]{2,})$/.test(x); }) && /\p{L}{4,}/u.test(s);
 }
 // и без значков по краям: «< VetAnima Pet Shop» — стрелка «назад» со скриншота приложения
 function cutName(s) { return String(s || "").replace(/[*=_|]+/g, " ").replace(/\s+/g, " ").trim().replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu, "").slice(0, MERCHANT_MAX); }
@@ -189,7 +207,7 @@ function parseReceiptText(text, nameText) {
   return {
     amount: total ? (R_REFUND.test(joined) ? total : -total) : 0,
     currencyId: receiptCurrency(joined, lines),
-    merchant: nameLines.length ? receiptMerchant(nameLines.join("\n"), nameLines) : "",
+    merchant: (nameLines.length ? receiptMerchant(nameLines.join("\n"), nameLines) : "") || headName(lines),
     at: receiptDate(joined)
   };
 }
@@ -256,6 +274,9 @@ function mergeItems(items) {
 var R_ITEM_STOP = /^(ukupno|ukupan|total|итого|укупно|dostava|delivery|доставка|administrativ|naknada|popust|napojnica|tip|pdv|porez|podaci|plaćanj|placanj|masterc|visa|kartic)/i;
 var ITEM_MONEY = "\\d{1,3}(?:[ .]\\d{3})*,\\d{2}|\\d+[.,]\\d{2}";
 var R_ITEM_LINE = new RegExp("^(.*?\\p{L}.*?)\\s+(" + ITEM_MONEY + ")\\s+[x×х*]?\\s?(\\d+(?:[.,]\\d+)?)\\s+(" + ITEM_MONEY + ")\\s*$", "u");
+// счёт ресторана: «Tres Leches 1 600.00» — без цены за штуку, только кол-во и сумма (или одна сумма)
+var R_ITEM_SHORT = new RegExp("^(.*?\\p{L}{3,}.*?)\\s+(?:[x×х*]?(\\d{1,2})\\s+)?(" + ITEM_MONEY + ")(?:\\s+\\S{1,2})?\\s*$", "u"); // хвост в 1–2 знака — шум распознавания
+var R_ITEM_TOTAL = /(otal\b|\bdue\b|\bsuma\b|iznos|износ|итог|укупно)/i; // итог где угодно в строке: «{OTAL DUE: 1,850.00»
 function itemMoney(s) { s = String(s).replace(/\s/g, ""); return /,\d{2}$/.test(s) ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(s.replace(/,/g, "")); }
 function itemClean(s) {
   var w = String(s).replace(/[^\p{L}\p{N}\s.,'%\/()&+-]/gu, " ").split(/\s+/).filter(Boolean);
@@ -267,7 +288,7 @@ function parseReceiptItems(text) {
   var items = [], cur = null, extra = 0;
   lines.forEach(function (l) {
     if (!l) { cur = null; return; }
-    if (R_ITEM_STOP.test(l)) { cur = null; return; }
+    if (R_ITEM_STOP.test(l) || R_ITEM_TOTAL.test(l)) { cur = null; return; }
     var m = R_ITEM_LINE.exec(l);
     if (m) {
       var price = itemMoney(m[2]), q = Number(m[3].replace(",", ".")), sum = itemMoney(m[4]);
@@ -278,8 +299,19 @@ function parseReceiptItems(text) {
       if (cur.n) items.push(cur); else cur = null;
       return;
     }
-    // продолжение названия: без сумм, не больше 4 строк
-    if (cur && extra < 4 && !/\d+,\d{2}\b/.test(l)) { var add = itemClean(l); if (add) { cur.n = (cur.n + " " + add).slice(0, 120); extra++; } return; }
+    if ((m = R_ITEM_SHORT.exec(l))) {
+      var s2 = itemMoney(m[3]), q2 = m[2] ? Number(m[2]) : 1;
+      cur = s2 > 0 && q2 > 0 ? { n: itemClean(m[1]), q: q2, u: "", s: Math.round(s2 * 100) / 100 } : null;
+      extra = 0;
+      if (cur && cur.n) items.push(cur); else cur = null;
+      return;
+    }
+    // продолжение названия: без сумм, не больше 4 строк; обрывки распознавания («io 90», «el») пропускаем, не обрывая позицию
+    if (cur && extra < 4 && !/\d+[.,]\d{2}\b/.test(l)) {
+      var add = /\p{L}{3,}|\d+(?:[.,]\d+)?\p{L}+/u.test(l) ? itemClean(l) : "";
+      if (add) { cur.n = (cur.n + " " + add).slice(0, 120); extra++; }
+      return;
+    }
     cur = null;
   });
   items.forEach(function (x) { x.n = x.n.replace(/[\s,.;:–—-]+$/, ""); });
