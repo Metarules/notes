@@ -58,7 +58,7 @@ check("одинаковые позиции — одной строкой", { n: 
 (function () {
   var txt = fs.readFileSync(__dirname + "/vet.txt", "utf8"), it = ctx.parseReceiptItems(txt), r = ctx.parseReceiptText(txt);
   check("скриншот: позиции", { n: it.length, s: it.map(function (x) { return x.s; }).join(","), q: it[2].q, hill: it[1].n },
-    { n: 3, s: "2890,4920,891", q: 1, hill: "Hill's Prescription Diet d Food Sensitivities Cat 1.5kg" });
+    { n: 3, s: "2890,4920,891", q: 1, hill: "Hill's Prescription Diet Food Sensitivities Cat 1.5kg" });
   check("скриншот: магазин и дата", { m: r.merchant, at: r.at.slice(0, 10), a: r.amount }, { m: "VetAnima Pet Shop", at: "2026-12-18", a: -8850.4 });
 })();
 // счёт кафе с фото: «June Cafe ----- My Restaurant LLC», «GUEST BILL» — не название; позиции «название кол-во сумма»
@@ -67,5 +67,10 @@ check("одинаковые позиции — одной строкой", { n: 
   var r = ctx.parseReceiptText(txt, sure), it = ctx.parseReceiptItems(txt);
   check("счёт кафе: название и сумма", { m: r.merchant, a: r.amount }, { m: "June Cafe", a: -1850 });
   check("счёт кафе: позиции", { n: it.length, first: it[0].n, s: it.map(function (x) { return x.s; }).join(",") }, { n: 3, first: "Tres Leches", s: "600,500,50" });
+})();
+// тот же счёт после второго, только латинского прохода: «Tres Leches i 600.00» — «i» вместо «1», хвост «||}»
+(function () {
+  var it = ctx.parseReceiptItems(fs.readFileSync(__dirname + "/june2.txt", "utf8"));
+  check("счёт кафе, латиница: позиции", { n: it.length, s: it.map(function (x) { return x.s; }).join(","), last: it[2] && it[2].n }, { n: 3, s: "600,500,50", last: "Wasque cheesecake" });
 })();
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");

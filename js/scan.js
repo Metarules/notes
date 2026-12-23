@@ -363,13 +363,32 @@ function ocrWorker() {
 }
 // Текст с картинки: { text, sure } — sure: только строки, распознанные уверенно (OCR_NAME_CONF), для названия магазина.
 // onProgress({ status, progress }) — для «Читаю чек… 40%»
+// Латинский чек, прочитанный с двумя алфавитами, путает похожие буквы: «Basque cheesecake» → «Вазаце спеезесаке».
+// Если латиницы больше, а кириллица всё же набежала — читаем ещё раз только латиницей
+var OCR_MIXED_SHARE = 0.08;
+function ocrScripts(text) {
+  var lat = (String(text).match(/[A-Za-zČĆŠŽĐčćšžđ]/g) || []).length, cyr = (String(text).match(/[\u0400-\u04FF]/g) || []).length;
+  return { lat: lat, cyr: cyr, mixed: lat > cyr && cyr >= (lat + cyr) * OCR_MIXED_SHARE };
+}
+function ocrLangs(w, langs) {
+  var key = langs.join("+");
+  if (ocr.langs === key || (!ocr.langs && key === OCR_LANGS.join("+"))) return Promise.resolve(w);
+  return w.reinitialize(langs, 1).then(function () { ocr.langs = key; return w; });
+}
 function ocrRead(canvas, onProgress) {
   clearTimeout(ocr.idle);
   ocr.onProgress = onProgress;
-  return ocrWorker().then(function (w) { return w.recognize(canvas, {}, { text: true, tsv: true }); }).then(function (res) {
+  var worker;
+  function read(langs) {
+    return ocrLangs(worker, langs).then(function (w) { return w.recognize(canvas, {}, { text: true, tsv: true }); })
+      .then(function (res) { return (res && res.data) || {}; });
+  }
+  return ocrWorker().then(function (w) { worker = w; return read(OCR_LANGS); }).then(function (d) {
+    if (!ocrScripts(d.text || "").mixed) return d;
+    return read(["srp_latn"]).then(function (d2) { return d2.text ? d2 : d; }, function () { return d; });
+  }).then(function (d) {
     ocr.onProgress = null;
     ocrIdleLater();
-    var d = (res && res.data) || {};
     return { text: d.text || "", sure: sureLines(d.tsv || "") };
   }, function (err) {
     ocr.onProgress = null;
@@ -415,6 +434,7 @@ function ocrIdleLater() {
   ocr.idle = setTimeout(function () {
     var w = ocr.worker;
     ocr.worker = null;
+    ocr.langs = null;
     if (w) w.terminate();
   }, OCR_IDLE_MS);
 }
