@@ -79,7 +79,7 @@ var RCPT_SIGNS = [
 ];
 var RCPT_EXPLICIT_W = 3;
 // Магазин: строки шапки чека, которые точно не название (ИНН, касса, адрес, телефон, сайт…)
-var R_NOT_NAME = /(\bpib\b|\bпиб\b|\bpfr\b|\bпфр\b|\besir\b|\bесир\b|kasir|касир|кассир|ra[cč]un|рачун|fiskal|фискал|\btel\b|\bтел\b|phone|www\.|https?:|@|\bul\.|ulica|улица|bulevar|булевар|\bstr\.|stra(ß|ss)e|\bvia\b|\brue\b|avenue|\bинн\b|\bкпп\b|кассовый|чек\b|receipt|beleg|rechnung|quittung|\bvat\b|\bmwst\b|\bdatum\b|\bdate\b|\bвреме\b|\bvreme\b|\btime\b|\bbill\b|invoice|predra[cč]un|предрачун|\bsto\b|\btable\b|\broom\b|waiter|konobar|конобар|\border\b|porud[zž]bin|поруџбин|\btax\b)/i;
+var R_NOT_NAME = /(\bpib\b|\bпиб\b|\bpfr\b|\bпфр\b|\besir\b|\bесир\b|kasir|касир|кассир|ra[cč]un|рачун|fiskal|фискал|\btel\b|\bтел\b|phone|www\.|https?:|@|\bul\.|ulica|улица|bulevar|булевар|\bstr\.|stra(ß|ss)e|\bvia\b|\brue\b|avenue|\bинн\b|\bкпп\b|кассовый|чек\b|receipt|beleg|rechnung|quittung|\bvat\b|\bmwst\b|\bdatum\b|\bdate\b|\bвреме\b|\bvreme\b|\btime\b|\bbill?\b|\bguest\b|invoice|predra[cč]un|предрачун|\bsto\b|\btable\b|\broom\b|waiter|konobar|конобар|\border\b|porud[zž]bin|поруџбин|\btax\b)/i;
 // шапка ресторанного счёта: «June Cafe ----- My Restaurant LLC» — вывеска и юрлицо через разделитель
 var R_NAME_SPLIT = /\s*(?:["“”«»|]|[-–—+~=_*]{2,})\s*/;
 var R_LEGAL = /\b(llc|ltd|inc|gmbh|d\.?o\.?o\.?|a\.?d\.?|doo|ооо|д\.?о\.?о\.?)\b|^pr\b|\bpr$/i;
@@ -192,10 +192,13 @@ function receiptDate(text) {
   else if ((m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) d = { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]), at: m.index + m[0].length };
   if (!d || d.mo < 1 || d.mo > 12 || d.d < 1 || d.d > 31) return "";
   var tm = t.slice(d.at, d.at + 40).match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/) || t.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);
-  var dt = new Date(d.y, d.mo - 1, d.d, tm ? Number(tm[1]) : 12, tm ? Number(tm[2]) : 0, tm && tm[3] ? Number(tm[3]) : 0);
   var now = Date.now();
-  if (dt.getMonth() !== d.mo - 1 || dt.getTime() > now + 60000 || dt.getTime() < now - RCPT_MAX_AGE_MS) return "";
-  return dt.toISOString();
+  function at(y) { return new Date(y, d.mo - 1, d.d, tm ? Number(tm[1]) : 12, tm ? Number(tm[2]) : 0, tm && tm[3] ? Number(tm[3]) : 0); }
+  function fits(dt) { return dt.getMonth() === d.mo - 1 && dt.getTime() <= now + 60000 && dt.getTime() >= now - RCPT_MAX_AGE_MS; }
+  var dt = at(d.y);
+  // год прочитан криво («23.12.2096»), а день и месяц похожи на правду — берём этот или прошлый год
+  if (!fits(dt)) { var y = new Date(now).getFullYear(); dt = fits(at(y)) ? at(y) : at(y - 1); }
+  return fits(dt) ? dt.toISOString() : "";
 }
 // { amount, currencyId, merchant, at } — что не нашлось, пустое; amount < 0 — покупка.
 // nameText — только уверенно распознанные строки (scan.js): название ищем в них — лучше без названия, чем с кривым
@@ -275,12 +278,13 @@ var R_ITEM_STOP = /^(ukupno|ukupan|total|итого|укупно|dostava|deliver
 var ITEM_MONEY = "\\d{1,3}(?:[ .]\\d{3})*,\\d{2}|\\d+[.,]\\d{2}";
 var R_ITEM_LINE = new RegExp("^(.*?\\p{L}.*?)\\s+(" + ITEM_MONEY + ")\\s+[x×х*]?\\s?(\\d+(?:[.,]\\d+)?)\\s+(" + ITEM_MONEY + ")\\s*$", "u");
 // счёт ресторана: «Tres Leches 1 600.00» — без цены за штуку, только кол-во и сумма (или одна сумма)
-var R_ITEM_SHORT = new RegExp("^(.*?\\p{L}{3,}.*?)\\s+(?:[x×х*]?(\\d{1,2})\\s+)?(" + ITEM_MONEY + ")(?:\\s+\\S{1,2})?\\s*$", "u"); // хвост в 1–2 знака — шум распознавания
+var R_ITEM_SHORT = new RegExp("^(.*?\\p{L}{3,}.*?)\\s+(?:[x×х*]?(\\d{1,2}|[iIl|!]{1,2})\\s+)?(" + ITEM_MONEY + ")(?:\\s+\\S{1,3})?\\s*$", "u"); // «i», «il» — так читается «1»; хвост в 1–3 знака — шум
 var R_ITEM_TOTAL = /(otal\b|\bdue\b|\bsuma\b|iznos|износ|итог|укупно)/i; // итог где угодно в строке: «{OTAL DUE: 1,850.00»
 function itemMoney(s) { s = String(s).replace(/\s/g, ""); return /,\d{2}$/.test(s) ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(s.replace(/,/g, "")); }
 function itemClean(s) {
   var w = String(s).replace(/[^\p{L}\p{N}\s.,'%\/()&+-]/gu, " ").split(/\s+/).filter(Boolean);
   while (w.length && !/\p{L}{2,}|\d+(?:[.,]\d+)?\p{L}+/u.test(w[w.length - 1])) w.pop(); // хвост распознавания: «0 M –», «7 & +»
+  while (w.length > 1 && /^\p{L}{1,2}$/u.test(w[0]) && /\p{L}{3,}/u.test(w[1])) w.shift(); // и голова: «a Tres Leches», «oi cream»
   return w.join(" ").replace(/\s+([.,])/g, "$1").trim();
 }
 function parseReceiptItems(text) {
@@ -300,7 +304,7 @@ function parseReceiptItems(text) {
       return;
     }
     if ((m = R_ITEM_SHORT.exec(l))) {
-      var s2 = itemMoney(m[3]), q2 = m[2] ? Number(m[2]) : 1;
+      var s2 = itemMoney(m[3]), q2 = m[2] && /\d/.test(m[2]) ? Number(m[2]) : 1;
       cur = s2 > 0 && q2 > 0 ? { n: itemClean(m[1]), q: q2, u: "", s: Math.round(s2 * 100) / 100 } : null;
       extra = 0;
       if (cur && cur.n) items.push(cur); else cur = null;
