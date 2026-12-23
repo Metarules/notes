@@ -73,4 +73,9 @@ check("одинаковые позиции — одной строкой", { n: 
   var it = ctx.parseReceiptItems(fs.readFileSync(__dirname + "/june2.txt", "utf8"));
   check("счёт кафе, латиница: позиции", { n: it.length, s: it.map(function (x) { return x.s; }).join(","), last: it[2] && it[2].n }, { n: 3, s: "600,500,50", last: "Wasque cheesecake" });
 })();
+// уверенно прочитан только подвал — он не название
+(function () {
+  var r = ctx.parseReceiptText(fs.readFileSync(__dirname + "/june2.txt", "utf8"), "GUEST BILL\nsee you tomorr0M\nel");
+  check("счёт кафе: подвал не название", r.merchant, "June Cafe");
+})();
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");

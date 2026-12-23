@@ -79,7 +79,7 @@ var RCPT_SIGNS = [
 ];
 var RCPT_EXPLICIT_W = 3;
 // Магазин: строки шапки чека, которые точно не название (ИНН, касса, адрес, телефон, сайт…)
-var R_NOT_NAME = /(\bpib\b|\bпиб\b|\bpfr\b|\bпфр\b|\besir\b|\bесир\b|kasir|касир|кассир|ra[cč]un|рачун|fiskal|фискал|\btel\b|\bтел\b|phone|www\.|https?:|@|\bul\.|ulica|улица|bulevar|булевар|\bstr\.|stra(ß|ss)e|\bvia\b|\brue\b|avenue|\bинн\b|\bкпп\b|кассовый|чек\b|receipt|beleg|rechnung|quittung|\bvat\b|\bmwst\b|\bdatum\b|\bdate\b|\bвреме\b|\bvreme\b|\btime\b|\bbill?\b|\bguest\b|invoice|predra[cč]un|предрачун|\bsto\b|\btable\b|\broom\b|waiter|konobar|конобар|\border\b|porud[zž]bin|поруџбин|\btax\b)/i;
+var R_NOT_NAME = /(\bpib\b|\bпиб\b|\bpfr\b|\bпфр\b|\besir\b|\bесир\b|kasir|касир|кассир|ra[cč]un|рачун|fiskal|фискал|\btel\b|\bтел\b|phone|www\.|https?:|@|\bul\.|ulica|улица|bulevar|булевар|\bstr\.|stra(ß|ss)e|\bvia\b|\brue\b|avenue|\bинн\b|\bкпп\b|кассовый|чек\b|receipt|beleg|rechnung|quittung|\bvat\b|\bmwst\b|\bdatum\b|\bdate\b|\bвреме\b|\bvreme\b|\btime\b|\bbill?\b|\bguest\b|see you|thank|хвала|hvala|dovi[dđ]enja|довиђења|welcome|dobrodo[sš]l|review|\btips?\b|invoice|predra[cč]un|предрачун|\bsto\b|\btable\b|\broom\b|waiter|konobar|конобар|\border\b|porud[zž]bin|поруџбин|\btax\b)/i;
 // шапка ресторанного счёта: «June Cafe ----- My Restaurant LLC» — вывеска и юрлицо через разделитель
 var R_NAME_SPLIT = /\s*(?:["“”«»|]|[-–—+~=_*]{2,})\s*/;
 var R_LEGAL = /\b(llc|ltd|inc|gmbh|d\.?o\.?o\.?|a\.?d\.?|doo|ооо|д\.?о\.?о\.?)\b|^pr\b|\bpr$/i;
@@ -172,6 +172,7 @@ function nameFromLine(l) {
   return (brand[0] || parts[0]);
 }
 // уверенных строк с названием нет — берём шапку из всего текста, но только чистую строку: слова из букв одного алфавита
+function letterKey(s) { return String(s).toLowerCase().replace(/[^\p{L}]+/gu, ""); }
 function headName(lines) {
   var name = "";
   lines.slice(0, RCPT_HEAD_LINES * 2).some(function (l) { var n = nameFromLine(l); if (n && cleanName(n)) name = n; return !!name; });
@@ -206,11 +207,15 @@ function parseReceiptText(text, nameText) {
   var lines = receiptLines(text);
   if (!lines.length) return { amount: 0, currencyId: "", merchant: "", at: "" };
   var joined = lines.join("\n"), total = receiptTotal(lines);
-  var nameLines = nameText == null ? lines : receiptLines(nameText);
+  // название ищем только в шапке — до первой суммы или итога; подвал («see you tomorrow», «hvala») не в счёт
+  var cut = 0;
+  while (cut < lines.length && !R_TOTAL.test(lines[cut]) && !/\d[.,]\d{2}\b/.test(lines[cut])) cut++;
+  var headLines = lines.slice(0, cut), headKey = letterKey(headLines.join(" "));
+  var nameLines = nameText == null ? headLines : receiptLines(nameText).filter(function (l) { var k = letterKey(l); return k.length >= 3 && headKey.indexOf(k) > -1; });
   return {
     amount: total ? (R_REFUND.test(joined) ? total : -total) : 0,
     currencyId: receiptCurrency(joined, lines),
-    merchant: (nameLines.length ? receiptMerchant(nameLines.join("\n"), nameLines) : "") || headName(lines),
+    merchant: (nameLines.length ? receiptMerchant(nameLines.join("\n"), nameLines) : "") || headName(headLines),
     at: receiptDate(joined)
   };
 }
