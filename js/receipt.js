@@ -172,6 +172,31 @@ function nameFromLine(l) {
   return (brand[0] || parts[0]);
 }
 // уверенных строк с названием нет — берём шапку из всего текста, но только чистую строку: слова из букв одного алфавита
+// распознавание ошиблось на букву-другую («June Dafe») — если такой магазин уже был (с тем же числом слов и цифрами),
+// берём его название: одна ошибка на каждые 6 букв, не больше двух
+function knownMerchant(name) {
+  var key = normalizeMerchant(name);
+  if (key.length < MERCHANT_WORD_MIN || Object.prototype.hasOwnProperty.call(state.merchants || {}, key)) return name;
+  var max = Math.min(2, Math.floor(key.length / 6)), best = "", bestD = max + 1, words = key.split(" ").length;
+  if (!max) return name;
+  Object.keys(state.merchants || {}).forEach(function (k) {
+    if (Math.abs(k.length - key.length) > max || k.split(" ").length !== words) return;
+    if (k.replace(/\D/g, "") !== key.replace(/\D/g, "")) return; // номера магазинов не «исправляем»: MAXI 757 — другой магазин
+    var d = editDistance(k, key);
+    if (d < bestD) { bestD = d; best = k; }
+  });
+  return best || name;
+}
+function editDistance(a, b) {
+  var prev = [], cur, i, j;
+  for (j = 0; j <= b.length; j++) prev[j] = j;
+  for (i = 1; i <= a.length; i++) {
+    cur = [i];
+    for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
 function letterKey(s) { return String(s).toLowerCase().replace(/[^\p{L}]+/gu, ""); }
 function headName(lines) {
   var name = "";
@@ -215,7 +240,7 @@ function parseReceiptText(text, nameText) {
   return {
     amount: total ? (R_REFUND.test(joined) ? total : -total) : 0,
     currencyId: receiptCurrency(joined, lines),
-    merchant: (nameLines.length ? receiptMerchant(nameLines.join("\n"), nameLines) : "") || headName(headLines),
+    merchant: knownMerchant((nameLines.length ? receiptMerchant(nameLines.join("\n"), nameLines) : "") || headName(headLines)),
     at: receiptDate(joined)
   };
 }
