@@ -78,4 +78,11 @@ check("одинаковые позиции — одной строкой", { n: 
   var r = ctx.parseReceiptText(fs.readFileSync(__dirname + "/june2.txt", "utf8"), "GUEST BILL\nsee you tomorr0M\nel");
   check("счёт кафе: подвал не название", r.merchant, "June Cafe");
 })();
+// буква перепутана («June Dafe»), а магазин уже знакомый — берём его название
+(function () {
+  var was = ctx.state.merchants;
+  ctx.state.merchants = { "JUNE CAFE": "cafe", "MAXI 756": "food" };
+  check("знакомый магазин с опечаткой", [ctx.knownMerchant("June Dafe"), ctx.knownMerchant("Juno Bar"), ctx.knownMerchant("MAXI 757")], ["JUNE CAFE", "Juno Bar", "MAXI 757"]);
+  ctx.state.merchants = was;
+})();
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");
