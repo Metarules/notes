@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Корпус чеков: проверка, что правки распознавания (QR, текст фото, позиции) ничего не сломали.
 
-Корпус лежит ВНЕ этого репозитория (он публичный, а на чеках адреса, карты, покупки): папка BENCH_DIR,
+Корпус лежит ВНЕ этого репозитория (он публичный, а на чеках адреса, карты, покупки): закрытый репозиторий
+Metarules/receipts-bench рядом с notes (или папка BENCH_DIR),
 в ней по папке на чек:
   image.png|jpg  — снимок или скриншот;
   expect.json    — как должно быть: {"kind": "ocr"|"qr", "now": "2026-12-27T15:30:00+01:00",
@@ -20,7 +21,8 @@ baseline.json в BENCH_DIR — какие проверки проходили в
 import json, os, subprocess, sys, time, base64, datetime, glob
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-BENCH = os.environ.get("BENCH_DIR", os.path.expanduser("~/receipts-bench"))
+# корпус — закрытый репозиторий Metarules/receipts-bench, склонированный рядом с notes (или BENCH_DIR)
+BENCH = os.environ.get("BENCH_DIR") or os.path.join(os.path.dirname(ROOT), "receipts-bench")
 TZ = "Europe/Belgrade"
 CHROME = os.environ.get("CHROME", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome")
 PORT = 8766
