@@ -85,4 +85,9 @@ check("одинаковые позиции — одной строкой", { n: 
   check("знакомый магазин с опечаткой", [ctx.knownMerchant("June Dafe"), ctx.knownMerchant("Juno Bar"), ctx.knownMerchant("MAXI 757")], ["JUNE CAFE", "Juno Bar", "MAXI 757"]);
   ctx.state.merchants = was;
 })();
+// скриншот заказа Wolt: «G90,00» — шестёрка прочитана буквой
+(function () {
+  var it = ctx.parseReceiptItems(fs.readFileSync(__dirname + "/kfood.txt", "utf8"));
+  check("заказ Wolt: позиции", it.map(function (x) { return x.q + "×" + x.s; }).join(" "), "3×1290 3×870 1×690 1×990");
+})();
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");

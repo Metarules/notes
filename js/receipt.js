@@ -317,8 +317,16 @@ function itemClean(s) {
   while (w.length > 1 && /^\p{L}{1,2}$/u.test(w[0]) && /\p{L}{3,}/u.test(w[1])) w.shift(); // и голова: «a Tres Leches», «oi cream»
   return w.join(" ").replace(/\s+([.,])/g, "$1").trim();
 }
+// цифры, прочитанные буквами, в суммах в конце строки: «690,00 x1 G90,00» → «690,00 x1 690,00»
+var DIGIT_LOOKS = { G: "6", б: "6", O: "0", o: "0", О: "0", о: "0", D: "0", I: "1", l: "1", "|": "1", S: "5", B: "8", Z: "2", З: "3" };
+function fixMoneyDigits(l) {
+  return l.replace(/(^|\s)([0-9GбOoОоDIl|SBZЗ]{1,3}(?:[ .][0-9OoОо]{3})*[.,][0-9OoОо]{2})(?=\s|$)/g, function (all, sp, tok) {
+    if (!/\d/.test(tok)) return all;
+    return sp + tok.replace(/[GбOoОоDIl|SBZЗ]/g, function (c) { return DIGIT_LOOKS[c]; });
+  });
+}
 function parseReceiptItems(text) {
-  var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); });
+  var lines = String(text || "").split(/\r?\n/).map(function (l) { return fixMoneyDigits(l.replace(/\s+/g, " ").trim()); });
   var items = [], cur = null, extra = 0;
   lines.forEach(function (l) {
     if (!l) { cur = null; return; }

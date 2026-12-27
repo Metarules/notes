@@ -75,7 +75,7 @@ function qrInCanvas(canvas) {
 }
 
 // ---------- экран сканера ----------
-// itv.scanTarget (items.js) — сканер открыт с экрана позиций: нужен только QR фискального чека
+// itv.scanTarget (items.js) — сканер открыт с экрана позиций: нужны позиции (QR фискального чека или текст фото)
 function openScan() {
   if (state.editing && !itv.scanTarget) return;
   closeKbd();
@@ -286,25 +286,36 @@ function processImage(src, w, h) {
     if (seq !== scan.seq) return;
     if (!sizes.length) {
       setScanBusy(false);
-      if (itv.scanTarget) { toast(t("items.needQr"), true, TOAST_LONG_MS); scanRetry(); return; } // позициям нужен QR, текст фото не поможет
       readPhoto(toCanvas(src, w, h, SCAN_PHOTO_SIDE)); // QR нет — текст фото
       return;
     }
     var sz = sizes.shift();
     qrInCanvas(typeof sz === "object" ? cropCanvas(src, 0, sz.y, w, w, SCAN_QR_CROP_MAX) : toCanvas(src, w, h, sz)).then(function (url) {
       if (seq !== scan.seq) return;
-      if (url) { setScanBusy(false); onQr(url); } else tryNext();
+      // чужой QR на чеке (чаевые, отзыв: «hvala.tips») — не наш: ищем дальше, а нет — читаем текст фото
+      if (url && usableQr(url)) { setScanBusy(false); onQr(url); } else tryNext();
     });
   })();
 }
+function usableQr(url) {
+  if (isSufUrl(url) && decodeSufUrl(url)) return true;
+  return !itv.scanTarget && isIpsQr(url) && !!decodeIpsQr(url);
+}
 function readPhoto(canvas) {
-  var seq = scan.seq;
+  var seq = scan.seq, forItems = itv.scanTarget; // сканер открыт с экрана позиций — нужны позиции, сумма у операции уже есть
   setScanBusy(true);
   stopCamera(); // пока читаем — камера не нужна (и не греет телефон)
   ocrRead(prepareForOcr(canvas), function (m) { if (seq === scan.seq) showOcrProgress(m); }).then(function (res) {
     if (seq !== scan.seq) return;
     setScanBusy(false);
     var r = parseReceiptText(res.text, res.sure);
+    if (forItems) {
+      var items = parseReceiptItems(res.text);
+      if (!items.length) { toast(t("items.photoNone"), true, TOAST_LONG_MS); scanRetry(); return; }
+      closeScan();
+      itemsFromPhoto(items, r);
+      return;
+    }
     if (!r.amount) {
       // суммы не нашли — остаёмся на сканере, можно переснять
       toast(t("scan.noAmount"), true, TOAST_LONG_MS);

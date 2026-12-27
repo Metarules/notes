@@ -470,6 +470,19 @@ document.addEventListener("paste", function (e) {
 });
 function itemsRetry() { var it = state.items; if (it && it.receipt) itemsLoadReceipt(it.receipt); }
 // QR или ссылка чека на экране позиций: загрузить позиции; ручные позиции — сначала спросить, заменить ли их
+// позиции из текста фото или скриншота (без QR): как чек — с вопросом «Заменить?», если позиции уже были
+function itemsFromPhoto(list, r) {
+  var it = state.items;
+  if (!it) return;
+  var got = list.map(function (x) { return { n: x.n, q: x.q, u: x.u, s: x.s, c: productCategory(x.n) }; });
+  var apply = function () {
+    it.list = got; it.fromReceipt = true; it.deleted = false; it.status = "";
+    if (!it.total) it.total = Math.abs(Number(r && r.amount)) || 0;
+    itemsChanged();
+    renderItemsBtn();
+  };
+  if (it.list.length) itemsConfirm(it.list.length, got.length, r && r.merchant || "", apply, function () {}); else apply();
+}
 function itemsLoadReceipt(url) {
   var it = state.items;
   if (!it || it.status === "loading") return;
