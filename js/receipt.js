@@ -211,10 +211,20 @@ function cleanName(s) {
 function cutName(s) { return String(s || "").replace(/[*=_|]+/g, " ").replace(/\s+/g, " ").trim().replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu, "").slice(0, MERCHANT_MAX); }
 // дата и время покупки из текста: «15.12.2026 12:41», «15.12.26.», «2026-12-15 12:41:07»; только если не в будущем
 // и не старше RCPT_MAX_AGE_MS
+var MONTHS = [/^(jan|јан|янв)/, /^(feb|феб|фев)/, /^(mar|мар)/, /^(apr|апр)/, /^(maj|may|мај|ма[йя])/, /^(jun|јун|июн)/,
+  /^(jul|јул|июл)/, /^(avg|aug|авг)/, /^(sep|сеп|сен)/, /^(okt|oct|окт)/, /^(nov|нов|ноя)/, /^(dec|дец|дек)/];
+var R_MONTH_DATE = /(?:^|[^\d])(\d{1,2})\.?\s+(\p{L}{3,})\.?,?\s+(\d{4})\b/u;
+function monthNo(w) {
+  w = String(w).toLowerCase();
+  for (var i = 0; i < MONTHS.length; i++) if (MONTHS[i].test(w)) return i + 1;
+  return 0;
+}
 function receiptDate(text) {
   var t = String(text), d = null, m;
   // и с пробелами после точек — так пишут приложения доставки: «18. 12. 2026. 10:55»
   if ((m = t.match(/\b(\d{1,2})[.\/] ?(\d{1,2})[.\/] ?(\d{4}|\d{2})\b/))) d = { y: Number(m[3].length === 2 ? "20" + m[3] : m[3]), mo: Number(m[2]), d: Number(m[1]), at: m.index + m[0].length };
+  // месяц словом: «27. DECEMBAR 2026. 15:19» (Wolt), «5 декабря 2026», «Dec 5, 2026» нам пока не попадался
+  else if ((m = t.match(R_MONTH_DATE))) d = { y: Number(m[3]), mo: monthNo(m[2]), d: Number(m[1]), at: m.index + m[0].length };
   else if ((m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) d = { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]), at: m.index + m[0].length };
   if (!d || d.mo < 1 || d.mo > 12 || d.d < 1 || d.d > 31) return "";
   var tm = t.slice(d.at, d.at + 40).match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/) || t.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);

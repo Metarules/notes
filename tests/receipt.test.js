@@ -54,29 +54,33 @@ var J2 = ["Назив   Цена         Кол.         Укупно", "1071001
 var pj2 = ctx.parseJournal(J2);
 check("одинаковые позиции — одной строкой", { n: pj2.items.length, a: JSON.stringify(pj2.items[0]), b: pj2.items[1].n }, { n: 2, a: JSON.stringify({ n: "Satenska jastučnica E", q: 4, u: "", s: 3000 }), b: "Hleb" });
 
-// скриншот заказа из приложения доставки (VetAnima): позиции, дата с пробелами, «< » перед названием
+// Ниже — короткие выдуманные строки в духе настоящих чеков. Сами снимки и их тексты — в корпусе tools/bench
+// (вне репозитория: на чеках адреса и карты), он проверяет картинки целиком.
+function daysAgo(n) { var d = new Date(Date.now() - n * 86400000); return { d: d.getDate(), m: d.getMonth() + 1, y: d.getFullYear(), iso: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) }; }
+var D1 = daysAgo(1);
+// скриншот заказа доставки: «цена ×кол-во сумма», название в несколько строк, «4» вместо «×1», дата «18. 12. 2026. 10:55»
 (function () {
-  var txt = fs.readFileSync(__dirname + "/vet.txt", "utf8"), it = ctx.parseReceiptItems(txt), r = ctx.parseReceiptText(txt);
-  check("скриншот: позиции", { n: it.length, s: it.map(function (x) { return x.s; }).join(","), q: it[2].q, hill: it[1].n },
-    { n: 3, s: "2890,4920,891", q: 1, hill: "Hill's Prescription Diet Food Sensitivities Cat 1.5kg" });
-  check("скриншот: магазин и дата", { m: r.merchant, at: r.at.slice(0, 10), a: r.amount }, { m: "VetAnima Pet Shop", at: "2026-12-18", a: -8850.4 });
+  var txt = ["< Pet Shop Demo", "Artikli", "Hepatiale Forte 2 890,00 x1 2890,00", "Advanced 30 tableta", "Tofu Cat posip 891,00 4 891,00",
+    "bambus 6l 0 M –", "Dostava: Bulevar Demo 1, 0,00", "Administrativna naknada 149,40", "Ukupno 3 930,40",
+    D1.d + ". " + D1.m + ". " + D1.y + ". 10:55"].join("\n");
+  var it = ctx.parseReceiptItems(txt), r = ctx.parseReceiptText(txt);
+  check("скриншот: позиции", it.map(function (x) { return x.q + "×" + x.s + " " + x.n; }), ["1×2890 Hepatiale Forte Advanced 30 tableta", "1×891 Tofu Cat posip bambus 6l"]);
+  check("скриншот: магазин, сумма, дата", { m: r.merchant, a: r.amount, at: r.at.slice(0, 10) }, { m: "Pet Shop Demo", a: -3930.4, at: new Date(D1.y, D1.m - 1, D1.d, 10, 55).toISOString().slice(0, 10) });
 })();
-// счёт кафе с фото: «June Cafe ----- My Restaurant LLC», «GUEST BILL» — не название; позиции «название кол-во сумма»
+// месяц словом (Wolt): «27. DECEMBAR 2026. 15:19»
 (function () {
-  var txt = fs.readFileSync(__dirname + "/june.txt", "utf8"), sure = fs.readFileSync(__dirname + "/june-sure.txt", "utf8");
-  var r = ctx.parseReceiptText(txt, sure), it = ctx.parseReceiptItems(txt);
-  check("счёт кафе: название и сумма", { m: r.merchant, a: r.amount }, { m: "June Cafe", a: -1850 });
-  check("счёт кафе: позиции", { n: it.length, first: it[0].n, s: it.map(function (x) { return x.s; }).join(",") }, { n: 3, first: "Tres Leches", s: "600,500,50" });
+  var mon = ["JANUAR", "FEBRUAR", "MART", "APRIL", "MAJ", "JUN", "JUL", "AVGUST", "SEPTEMBAR", "OKTOBAR", "NOVEMBAR", "DECEMBAR"][D1.m - 1];
+  var r = ctx.parseReceiptText("Demo Market\n" + D1.d + ". " + mon + " " + D1.y + ". 15:19\nUkupno 100,00");
+  check("дата с месяцем словом", new Date(r.at).getHours() + ":" + new Date(r.at).getMinutes() + " " + new Date(r.at).getDate(), "15:19 " + D1.d);
 })();
-// тот же счёт после второго, только латинского прохода: «Tres Leches i 600.00» — «i» вместо «1», хвост «||}»
+// счёт кафе: «Demo Cafe ----- My Restaurant LLC» — вывеска, не юрлицо; «GUEST BILL» и подвал — не название;
+// позиции «название кол-во сумма», «i» вместо «1», мусор по краям
 (function () {
-  var it = ctx.parseReceiptItems(fs.readFileSync(__dirname + "/june2.txt", "utf8"));
-  check("счёт кафе, латиница: позиции", { n: it.length, s: it.map(function (x) { return x.s; }).join(","), last: it[2] && it[2].n }, { n: 3, s: "600,500,50", last: "Wasque cheesecake" });
-})();
-// уверенно прочитан только подвал — он не название
-(function () {
-  var r = ctx.parseReceiptText(fs.readFileSync(__dirname + "/june2.txt", "utf8"), "GUEST BILL\nsee you tomorr0M\nel");
-  check("счёт кафе: подвал не название", r.merchant, "June Cafe");
+  var txt = ["* \"", "o Demo Cafe“-i--+\"My Restaurant LLC", "Tax ID", "GUEST BILL", "Name Qty Amount", "| Tres Leches i 600.00", "to go",
+    "Gapnoli cream cheese \\ 500.00", "el", "Wasque cheesecake il 50.00 ||}", "{OTAL DUE: 1,150.00", "see you tomorr0M"].join("\n");
+  var r = ctx.parseReceiptText(txt, "GUEST BILL\nsee you tomorr0M\nel"), it = ctx.parseReceiptItems(txt);
+  check("счёт кафе: название", r.merchant, "Demo Cafe");
+  check("счёт кафе: позиции", it.map(function (x) { return x.q + "×" + x.s + " " + x.n; }), ["1×600 Tres Leches", "1×500 Gapnoli cream cheese", "1×50 Wasque cheesecake"]);
 })();
 // буква перепутана («June Dafe»), а магазин уже знакомый — берём его название
 (function () {
@@ -85,9 +89,9 @@ check("одинаковые позиции — одной строкой", { n: 
   check("знакомый магазин с опечаткой", [ctx.knownMerchant("June Dafe"), ctx.knownMerchant("Juno Bar"), ctx.knownMerchant("MAXI 757")], ["JUNE CAFE", "Juno Bar", "MAXI 757"]);
   ctx.state.merchants = was;
 })();
-// скриншот заказа Wolt: «G90,00» — шестёрка прочитана буквой
+// цифра, прочитанная буквой: «G90,00»
 (function () {
-  var it = ctx.parseReceiptItems(fs.readFileSync(__dirname + "/kfood.txt", "utf8"));
-  check("заказ Wolt: позиции", it.map(function (x) { return x.q + "×" + x.s; }).join(" "), "3×1290 3×870 1×690 1×990");
+  var it = ctx.parseReceiptItems("BIBIGO Kimchi Spring 690,00 x1 G90,00\nRolls 250g\nUkupno 690,00");
+  check("цифра буквой в сумме", it.map(function (x) { return x.q + "×" + x.s + " " + x.n; }), ["1×690 BIBIGO Kimchi Spring Rolls 250g"]);
 })();
 if (fail) { console.log(fail + " FAIL"); process.exit(1); } else console.log("всё ok");
