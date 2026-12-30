@@ -64,6 +64,7 @@ var ACTIONS = {
   itSheetDone: function () { itSheetDone(); },
   itSheetDelete: function () { itSheetDelete(); },
   itGoogle: function () { itGoogle(); },
+  itemsSave: function () { itemsSave(); },
   itDlgYes: function () { itDlgYes(); },
   matchPick: function (a) { matchPick(a); },
   matchUse: function () { matchUse(); },
@@ -78,7 +79,7 @@ function runAction(node, attr) {
 // Мягкий щелчок (sounds.js, Snd.tap) — у каждого нажатия кнопки, как и виброотклик (core.js, armHaptics);
 // у этих свой звук или своя логика. У выпадающих списков и полей дат нет ни того, ни другого: переключатель
 // поверх них не дал бы им открыться, а звук без вибрации кажется странным
-var OWN_SOUND = { save: 1, toggleSounds: 1 };
+var OWN_SOUND = { save: 1, itemsSave: 1, toggleSounds: 1 };
 document.addEventListener("click", function (e) {
   var b = e.target.closest ? e.target.closest("[data-act]") : null;
   if (!b || b.disabled) return;

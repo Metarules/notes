@@ -170,6 +170,7 @@ button:disabled .hz, html[data-haptics="off"] .hz { display:none; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 /* «Пропустить» слева от «Сохранить» — в той же строке, форма не сдвигается */
 .save-row { display:flex; gap:8px; margin-top:10px; }
+.it-save { margin-top:14px; }
 .save-row .btn { margin-top:0; }
 /* «Пропустить» / «Удалить» — такой же ширины, как «Сохранить»: кнопки делят строку поровну */
 .save-row .btn { flex:1 1 0; min-width:0; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:8px; padding-right:8px; }

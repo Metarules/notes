@@ -100,6 +100,8 @@ function itemsIntoForm(f) {
   if (Object.keys(pc).length) f.products = pc;
 }
 // позиции больше траты — «Сохранить» не сохраняет, а открывает экран позиций
+// не разбитый по позициям остаток суммы операции — новая позиция по умолчанию на него (чаще всего так и есть)
+function itemsRest() { return Math.round((amountValue() - itemsSum()) * 100) / 100; }
 function itemsOver() { return itemsList().length && itemsSum() > amountValue() + ITEMS_EPS ? Math.round((itemsSum() - amountValue()) * 100) / 100 : 0; }
 function itemsReset() { state.items = null; state.prodChanges = {}; itv.expand = false; renderItemsBtn(); renderCategories(); } // и пунктирные плитки категорий
 
@@ -139,6 +141,16 @@ function openItems() {
   renderItems();
   scrollToTop();
   navPush("items");
+}
+// «Сохранить» на экране позиций: закрываем его (и его запись в истории браузера) и сохраняем, как с формы
+function itemsSave() {
+  if (!itv.open || !formReady()) return;
+  closeItems();
+  if (navState() !== "items") { save(); return; }
+  // сначала убираем запись экрана позиций, потом сохраняем: иначе save() не увидит под ней Изменение и не уберёт его запись
+  nav.skip++;
+  window.addEventListener("popstate", function after() { window.removeEventListener("popstate", after); setTimeout(save, 0); });
+  history.back();
 }
 // назад с экрана позиций (системной «назад», stats.js) — на форму
 function closeItems() {
@@ -219,6 +231,8 @@ function renderItems() {
       '<div class="tx-sub">' + esc(t(why)) + '</div></div><div class="it-sum">' + esc(fmtMoney(rest)) + '</div></div>';
   }
   html += '<button class="it-static it-add" data-act="itemsAdd">' + PLUS_SVG + '<span>' + esc(t("items.addRow")) + '</span></button></div>';
+  // сохранить операцию прямо отсюда, не возвращаясь на форму (как «Сохранить» на ней: та же проверка готовности)
+  html += '<div class="save-row it-save"><button class="btn" data-act="itemsSave"' + (formReady() ? '' : ' disabled') + '>' + esc(t("save")) + '</button></div>';
   el("itBody").innerHTML = html;
 }
 // сводка по категориям: до ITEMS_CHIPS_ALL — все; больше — три крупные и плашка «остальные» (значки и сумма), касание раскрывает
@@ -298,7 +312,7 @@ function renderItemSheet() {
         '<label class="it-flabel" for="itName">' + esc(t("items.name")) + '</label>') +
       '<input id="itName" class="it-field" type="text" maxlength="120" autocomplete="off" enterkeyhint="next" value="' + esc(x ? x.n : "") + '">' +
       '<label class="it-flabel" for="itSum">' + esc(t("items.sum", { cur: cur })) + '</label>' +
-      '<input id="itSum" class="it-field" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="' + esc(x ? fmtMoney(x.s) : "") + '">' +
+      '<input id="itSum" class="it-field" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="' + esc(x ? fmtMoney(x.s) : itemsRest() > 0 ? fmtMoney(itemsRest()) : "") + '">' +
       '<div class="it-flabel">' + esc(t("items.category")) + '</div>';
   }
   // «Как у траты» — у позиции (у траты своей «как у траты» нет)
